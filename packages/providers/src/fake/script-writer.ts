@@ -25,22 +25,22 @@ const ANGLES: Angle[] = [
     name: 'Problem / solution',
     hook: (b, pick) => {
       const pains = PAINS[b.product.category] ?? PAINS.fashion!;
-      return `${pains[pick(pains.length)]} Meet the ${b.product.title.toLowerCase()}.`;
+      return `${pains[pick(pains.length)]} Meet the ${b.product.title}.`;
     },
   },
-  { name: 'First impressions', hook: (b) => `First impressions: the ${b.product.title.toLowerCase()}` },
-  { name: 'Price check', hook: (b) => `Is the ${b.product.title.toLowerCase()} worth ${b.product.price}?` },
-  { name: 'Before you buy', hook: (b) => `Watch this before you buy the ${b.product.title.toLowerCase()}` },
+  { name: 'First impressions', hook: (b) => `First impressions: the ${b.product.title}` },
+  { name: 'Price check', hook: (b) => `Is the ${b.product.title} worth ${b.product.price}?` },
+  { name: 'Before you buy', hook: (b) => `Watch this before you buy the ${b.product.title}` },
 ];
 
 const REASONS_ANGLE: Angle = {
   name: 'Three reasons',
-  hook: (b) => `3 reasons I keep reaching for the ${b.product.title.toLowerCase()}`,
+  hook: (b) => `3 reasons I keep reaching for the ${b.product.title}`,
 };
 
 const STYLE_ANGLE: Angle = {
   name: 'Style it',
-  hook: (b) => `One ${b.product.title.toLowerCase()}, styled for every plan`,
+  hook: (b) => `One ${b.product.title}, styled for every plan`,
 };
 
 export function writeFakeScript(brief: ScriptBrief): Script {
@@ -73,7 +73,7 @@ export function writeFakeScript(brief: ScriptBrief): Script {
 
   const hook = truncate(angle.hook(brief, pick), 90);
   const summary = claims
-    .map((claim) => claim.text.toLowerCase())
+    .map((claim) => lowerFirst(claim.text))
     .slice(0, 2)
     .join(', ');
   const caption = [
@@ -129,4 +129,12 @@ function capitalise(text: string): string {
 
 function truncate(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** "Sheer finish" -> "sheer finish", but keeps acronyms such as "SPF 50" intact. */
+function lowerFirst(text: string): string {
+  const first = text.split(/\s|-/)[0] ?? '';
+  return first.length > 1 && first === first.toUpperCase()
+    ? text
+    : text.charAt(0).toLowerCase() + text.slice(1);
 }

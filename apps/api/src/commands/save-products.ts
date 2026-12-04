@@ -32,7 +32,7 @@ export async function saveProducts(
         description: input.description,
         features: input.features,
         claims: input.claims,
-        facts: [...input.features, ...input.claims.map((claim) => claim.text)],
+        facts: [...new Set([...input.features, ...input.claims.map((claim) => claim.text)])],
         affiliateUrl: input.affiliateUrl ?? null,
         commissionRate: input.commissionRate,
         source,
