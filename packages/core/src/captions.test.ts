@@ -9,6 +9,11 @@ describe('buildCues', () => {
     expect(cues.at(-1)!.endSec).toBe(4);
   });
 
+  it('balances chunks instead of leaving an orphan word', () => {
+    const cues = buildCues([{ text: 'Gets softer with every wash', startSec: 0, endSec: 2 }], 4);
+    expect(cues.map((c) => c.text)).toEqual(['Gets softer with', 'every wash']);
+  });
+
   it('produces valid cues for a typical script', () => {
     const cues = buildCues([
       { text: 'Stop scrolling, this linen shirt is unreal', startSec: 0, endSec: 3 },

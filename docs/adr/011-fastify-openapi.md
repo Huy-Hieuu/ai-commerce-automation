@@ -10,7 +10,7 @@ Request validation and documentation must not drift apart.
 
 ## Decision
 
-Fastify with `fastify-type-provider-zod`: each route declares zod schemas for params, body, and response.
+Fastify with `fastify-type-provider-zod`: each route declares zod schemas for params, query, and body.
 The same schemas generate the OpenAPI document served at `/docs`.
 
 ## Alternatives considered
@@ -21,3 +21,4 @@ The same schemas generate the OpenAPI document served at `/docs`.
 ## Consequences
 
 - A route without a schema is visible in review because it does not appear in the docs.
+- Response schemas are not declared yet, so the docs describe inputs precisely and outputs only loosely.

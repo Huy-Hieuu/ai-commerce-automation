@@ -74,7 +74,7 @@ Error budget: when the pipeline success SLO is missed for two days in a row, new
 1. Open the console Operations view or `GET /api/dead-letters`.
 2. Group by stage and error message.
 3. Provider errors: check the provider status page and the circuit breaker; lower `WORKER_CONCURRENCY_<STAGE>` if rate-limited.
-4. Render errors: run the failing item locally with `pnpm --filter @aca/worker exec tsx src/dev/render-one.ts <itemId>` and read the FFmpeg stderr in `stage_runs.error`.
+4. Render errors: read the FFmpeg stderr in `stage_runs.error` (also returned by `GET /api/items/<id>` under `stageRuns`).
 5. After the fix, retry from the console (single item) or `POST /api/dead-letters/retry` (all for a stage).
 
 ### 5.2 Items stuck in a stage
