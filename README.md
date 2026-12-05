@@ -49,7 +49,7 @@
 flowchart TB
   subgraph gen ["Generation: one queue per stage"]
     direction LR
-    IN["Product<br/>JSON, CSV, URL"] --> S[Script] --> M[Source media] --> C[Compliance] --> R[Render] --> K[Captions] --> Q[QC]
+    IN[Product data] --> S[Script] --> M[Source media] --> C[Compliance] --> R[Render] --> K[Captions] --> Q[QC]
   end
   gen --> out
   subgraph out ["Review and publishing"]
