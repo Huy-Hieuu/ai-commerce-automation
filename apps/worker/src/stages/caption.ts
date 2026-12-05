@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { buildCues, toWebVtt } from '@aca/core';
-import { burnCaptions, getTemplate } from '@aca/render';
+import { burnCaptions, captionWindows, getTemplate } from '@aca/render';
 import { itemKey } from '../item-context.ts';
 import type { StageHandler } from '../stage-runner.ts';
 
@@ -12,7 +12,7 @@ const RETENTION_MONTHS = 6;
 export const captionStage: StageHandler = async ({ item, deps, signal, workDir }) => {
   const template = getTemplate(item.templateId);
   const segments = item.outputs.segments ?? [];
-  const cues = segments.flatMap((segment) =>
+  const cues = captionWindows(segments).flatMap((segment) =>
     buildCues([segment], template.captionWords).map((cue) => ({ ...cue, kind: segment.kind })),
   );
   const draft = join(workDir, 'draft.mp4');

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { burnArgs, composeArgs } from './compose.ts';
-import { buildTimeline } from './timeline.ts';
+import { buildTimeline, captionWindows } from './timeline.ts';
 
 const lines = [
   { kind: 'hook' as const, text: 'Hook', speechSec: 2.5 },
@@ -23,6 +23,17 @@ describe('buildTimeline', () => {
     const timeline = buildTimeline(lines, { transitionSec: 0.5 });
     const extra = timeline.segments.map((s) => s.inputSec - (s.endSec - s.startSec));
     for (const [i, value] of [0, 0.5, 0.5].entries()) expect(extra[i]).toBeCloseTo(value);
+  });
+});
+
+describe('captionWindows', () => {
+  it('ends captions before the cross-fade into the next frame', () => {
+    const windows = captionWindows(buildTimeline(lines).segments);
+    expect(windows.map((s) => [s.startSec, s.endSec])).toEqual([
+      [0, 2.6],
+      [2.95, 4.6],
+      [4.95, 7.3],
+    ]);
   });
 });
 

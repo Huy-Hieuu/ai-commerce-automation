@@ -13,6 +13,13 @@ describe('text layout', () => {
     for (const line of lines) expect(textWidth(line, 64, 'inter-semibold')).toBeLessThanOrEqual(800);
   });
 
+  it('never breaks a line between an acronym and its number', () => {
+    for (let width = 300; width <= 900; width += 20) {
+      const lines = wrapText('IS THE DAILY MINERAL SUNSCREEN SPF 50 WORTH $19?', 96, width, 'anton');
+      expect(lines.some((line) => line.endsWith('SPF'))).toBe(false);
+    }
+  });
+
   it('shrinks the font to fit a line budget', () => {
     const fit = fitText('Is the relaxed linen shirt worth $39?', {
       maxWidth: 900,
