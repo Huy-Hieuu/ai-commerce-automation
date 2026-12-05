@@ -71,7 +71,7 @@ Error budget: when the pipeline success SLO is missed for two days in a row, new
 
 ### 5.1 Dead-letter queue is growing
 
-1. Open the console Operations view or `GET /api/dead-letters`.
+1. Open the Failed lane on the console board or `GET /api/dead-letters`.
 2. Group by stage and error message.
 3. Provider errors: check the provider status page and the circuit breaker; lower `WORKER_CONCURRENCY_<STAGE>` if rate-limited.
 4. Render errors: read the FFmpeg stderr in `stage_runs.error` (also returned by `GET /api/items/<id>` under `stageRuns`).

@@ -1,6 +1,6 @@
 import { ITEM_STATES, userActions } from '@aca/core';
 import { schema } from '@aca/db';
-import { and, asc, desc, eq, inArray, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { App } from '../app-type.ts';
 import {
@@ -54,6 +54,13 @@ export function registerItemRoutes(app: App, deps: ApiDeps) {
           },
           brand: { name: schema.brands.name, accentColor: schema.brands.accentColor },
           batch: { name: schema.batches.name },
+          /** Where the latest publication went; the batch channel can differ from the one used to publish. */
+          publishedTo: sql<
+            string | null
+          >`(select c.kind from publications p join channels c on c.id = p.channel_id
+            where p.item_id = ${schema.contentItems.id} order by p.created_at desc limit 1)`,
+          externalId: sql<string | null>`(select p.external_id from publications p
+            where p.item_id = ${schema.contentItems.id} order by p.created_at desc limit 1)`,
         })
         .from(schema.contentItems)
         .innerJoin(schema.products, eq(schema.products.id, schema.contentItems.productId))
