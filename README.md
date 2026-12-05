@@ -45,22 +45,20 @@
 ## How a video is made
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#f3f4f6', 'primaryTextColor': '#14181f', 'primaryBorderColor': '#5b6472', 'lineColor': '#5b6472', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
-flowchart LR
-  IN["Product<br/>JSON · CSV · URL"] --> S[Script]
-  S --> M[Source media]
-  M --> C[Compliance]
-  C --> R[Render]
-  R --> K[Captions]
-  K --> Q[QC]
-  Q --> H{Human review}
-  H -- approve --> P[Publish]
-  H -- edit --> C
-  H -- reject --> X[Rejected]
-  P --> F[File export]
-  P --> T[TikTok Shop sandbox]
-  P --> I[Instagram Reels sandbox]
-  F & T & I --> A[Metrics and margin]
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#f3f4f6', 'primaryTextColor': '#14181f', 'primaryBorderColor': '#5b6472', 'lineColor': '#5b6472', 'clusterBkg': '#ffffff', 'clusterBorder': '#c9ced6', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
+flowchart TB
+  subgraph gen ["Generation: one queue per stage"]
+    direction LR
+    IN["Product<br/>JSON, CSV, URL"] --> S[Script] --> M[Source media] --> C[Compliance] --> R[Render] --> K[Captions] --> Q[QC]
+  end
+  gen --> out
+  subgraph out ["Review and publishing"]
+    direction LR
+    H{Human review} -->|approve| P[Publish]
+    H -->|reject| X[Rejected]
+    P --> F[File export] & T[TikTok Shop sandbox] & I[Instagram Reels sandbox]
+    F & T & I --> A[Metrics and margin]
+  end
 
   classDef script fill:#fbf3d0,stroke:#d4b21f,color:#14181f
   classDef source fill:#d8f1f5,stroke:#1fa9bd,color:#14181f
@@ -77,6 +75,7 @@ flowchart LR
 ```
 
 Each box from Script to QC is its own queue.
+An edit in review sends the item back to Compliance with the new script.
 Every job is idempotent, retried with backoff, bounded by a timeout, and moved to a dead-letter table after its last attempt.
 One state machine owns each item, and every state change writes an audit row in the same transaction.
 
@@ -93,9 +92,11 @@ An approved video exported through the file adapter is a folder that any CMS or 
 
 <table>
   <tr>
-    <td align="center" valign="top" width="24%"><img alt="Exported thumbnail" src="docs/images/export-thumbnail.jpg" width="200"><br><sub><code>thumbnail.png</code></sub></td>
-    <td align="center" valign="top" width="48%"><img alt="Exported manifest.json with caption, hashtags, and file list" src="docs/images/export-manifest.png"><br><sub><code>manifest.json</code></sub></td>
-    <td align="center" valign="top" width="28%"><img alt="Exported WebVTT captions" src="docs/images/export-captions.png" width="230"><br><sub><code>captions.vtt</code></sub></td>
+    <td align="center" valign="top"><img alt="Exported thumbnail" src="docs/images/export-thumbnail.jpg" width="260"><br><sub><code>thumbnail.png</code></sub></td>
+    <td align="center" valign="top"><img alt="Exported WebVTT captions" src="docs/images/export-captions.png" width="300"><br><sub><code>captions.vtt</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img alt="Exported manifest.json with caption, hashtags, and file list" src="docs/images/export-manifest.png"><br><sub><code>manifest.json</code>, next to <code>video.mp4</code></sub></td>
   </tr>
 </table>
 
@@ -132,7 +133,7 @@ Follow the batch with `curl -s $API/batches | jq '.[0].progress'`.
 Below, one batch is still moving through render and captions while an earlier one is fully published:
 
 <p align="center">
-  <img alt="GET /api/batches showing one batch in progress and one published" src="docs/images/batch-run.png" width="640">
+  <img alt="GET /api/batches showing one batch in progress and one published" src="docs/images/batch-run.png" width="560">
 </p>
 
 Each item stops in `review` with a video you can stream from `GET /api/files/<videoKey>`.
@@ -146,8 +147,8 @@ Human review is more than half of that, which is why the review policy, not the 
 
 <table>
   <tr>
-    <td valign="top" width="55%"><img alt="GET /api/capacity/plan?approvedPerDay=1000" src="docs/images/capacity-plan.png"><br><sub><code>GET /api/capacity/plan?approvedPerDay=1000</code> (estimate)</sub></td>
-    <td valign="top" width="45%"><img alt="GET /api/analytics/summary with item counts and cost per approved video" src="docs/images/cost-summary.png"><br><sub><code>GET /api/analytics/summary</code> on the seeded demo history</sub></td>
+    <td valign="top" width="50%"><img alt="GET /api/capacity/plan?approvedPerDay=1000" src="docs/images/capacity-plan.png"><br><sub><code>GET /api/capacity/plan?approvedPerDay=1000</code> (estimate)</sub></td>
+    <td valign="top" width="50%"><img alt="GET /api/analytics/summary with item counts and cost per approved video" src="docs/images/cost-summary.png"><br><sub><code>GET /api/analytics/summary</code> on the seeded demo history</sub></td>
   </tr>
 </table>
 
@@ -163,7 +164,7 @@ flowchart LR
     U[Operator or script]
     N[n8n or any HTTP tool]
   end
-  U & N -->|REST| API[API<br/>Fastify + zod]
+  U & N --> API[REST API<br/>Fastify + zod]
   API --> PG[(Postgres<br/>system of record)]
   API --> RQ[(Redis<br/>BullMQ queues)]
   RQ --> W[Workers<br/>one queue per stage]
