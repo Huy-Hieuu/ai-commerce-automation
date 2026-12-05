@@ -1,28 +1,253 @@
-# ai-commerce-automation
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark-dark.svg">
+    <img alt="ai-commerce-automation" src="docs/assets/wordmark-light.svg" width="560">
+  </picture>
+</p>
 
-An AI commerce content engine: product data in, original, licensed, human-approved short-form videos out.
-Every stage is an idempotent job with retries, dead-lettering, an audit trail, and a cost ledger.
-Multi-brand, multi-channel, and built to grow from 100 to 10,000 approved assets per day.
+<p align="center">
+  <strong>An open-source content engine for commerce teams.</strong><br>
+  Feed it product data and get back original, licence-checked short videos that a person approves before they go out.
+</p>
 
-> Work in progress.
-> Phase 1 (plan, architecture, domain core) is in place; the pipeline, console, and automation land next.
-> See [docs/PLAN.md](docs/PLAN.md).
+<p align="center">
+  <a href="https://github.com/Huy-Hieuu/ai-commerce-automation/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Huy-Hieuu/ai-commerce-automation/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2f6b5e.svg"></a>
+  <img alt="Node 22+" src="https://img.shields.io/badge/node-%E2%89%A522-3b5bd6.svg">
+  <img alt="TypeScript 5.9" src="https://img.shields.io/badge/TypeScript-5.9-3178c6.svg">
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/ARCHITECTURE.md">Architecture</a> ·
+  <a href="docs/OPERATIONS.md">Operations</a> ·
+  <a href="docs/COSTS.md">Costs</a> ·
+  <a href="docs/adr/README.md">Decisions</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
+
+<p align="center">
+  <img alt="Three 9:16 product videos playing side by side, one per template" src="docs/images/demo.gif" width="640">
+</p>
+
+<p align="center">
+  <sub>Three of the nine videos from one batch, rendered by the real pipeline with the offline <code>fake</code> providers. No hand editing.</sub>
+</p>
+
+## What it does
+
+- **Turns a product into videos.** Give it a product (JSON, CSV, or a product page URL) and it writes a script, picks licensed media, renders a 1080x1920 video with voiceover, music, and captions, then checks it.
+- **Keeps a person in charge.** Every video stops in a review queue. Reviewers approve, reject with a reason, or edit the script, and edits re-run the checks and the render.
+- **Refuses what it cannot back up.** Claims must come from the product sheet, prices must match, media must be licensed for the channel, and the `#ad` disclosure must be present before anything renders.
+- **Publishes through adapters.** File export writes a ready-to-post package today. TikTok Shop and Instagram Reels are sandbox adapters that validate and never post.
+- **Knows what each video cost and earned.** Every model call, render second, and review second lands in a cost ledger, which rolls up into margin by product, template, campaign, and brand.
+
+## How a video is made
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#f3f4f6', 'primaryTextColor': '#14181f', 'primaryBorderColor': '#5b6472', 'lineColor': '#5b6472', 'clusterBkg': '#ffffff', 'clusterBorder': '#c9ced6', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
+flowchart TB
+  subgraph gen ["Generation: one queue per stage"]
+    direction LR
+    IN[Product data] --> S[Script] --> M[Source media] --> C[Compliance] --> R[Render] --> K[Captions] --> Q[QC]
+  end
+  gen --> out
+  subgraph out ["Review and publishing"]
+    direction LR
+    H{Human review} -->|approve| P[Publish]
+    H -->|reject| X[Rejected]
+    P --> F[File export] & T[TikTok Shop sandbox] & I[Instagram Reels sandbox]
+    F & T & I --> A[Metrics and margin]
+  end
+
+  classDef script fill:#fbf3d0,stroke:#d4b21f,color:#14181f
+  classDef source fill:#d8f1f5,stroke:#1fa9bd,color:#14181f
+  classDef compliance fill:#dcf1e2,stroke:#38a35a,color:#14181f
+  classDef render fill:#f6dff1,stroke:#b2479f,color:#14181f
+  classDef caption fill:#f9dedb,stroke:#d24d43,color:#14181f
+  classDef qc fill:#dfe5fa,stroke:#3b5bd6,color:#14181f
+  class S script
+  class M source
+  class C compliance
+  class R render
+  class K caption
+  class Q qc
+```
+
+Each box from Script to QC is its own queue.
+An edit in review sends the item back to Compliance with the new script.
+Every job is idempotent, retried with backoff, bounded by a timeout, and moved to a dead-letter table after its last attempt.
+One state machine owns each item, and every state change writes an audit row in the same transaction.
+
+## What comes out
+
+<p align="center">
+  <img alt="Six frames from rendered videos across three templates and three demo brands" src="docs/images/frames.jpg">
+</p>
+
+Three templates (`spotlight`, `three-reasons`, `ugc-captions`) across three fictional demo brands.
+All product art and music are generated by the project, so the demo needs no third-party media.
+
+An approved video exported through the file adapter is a folder that any CMS or scheduler can pick up:
+
+<table>
+  <tr>
+    <td align="center" valign="top"><img alt="Exported thumbnail" src="docs/images/export-thumbnail.jpg" width="260"><br><sub><code>thumbnail.png</code></sub></td>
+    <td align="center" valign="top"><img alt="Exported WebVTT captions" src="docs/images/export-captions.png" width="300"><br><sub><code>captions.vtt</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img alt="Exported manifest.json with caption, hashtags, and file list" src="docs/images/export-manifest.png"><br><sub><code>manifest.json</code>, next to <code>video.mp4</code></sub></td>
+  </tr>
+</table>
+
+## Quick start
+
+You need Docker.
+No API keys: the default providers run offline and cost nothing.
+
+```bash
+git clone https://github.com/Huy-Hieuu/ai-commerce-automation.git
+cd ai-commerce-automation
+docker compose up -d --build --wait
+```
+
+The first build takes a few minutes.
+Then the API is on [localhost:3000/api](http://localhost:3000/api/health), with interactive docs at [localhost:3000/docs](http://localhost:3000/docs).
+The database starts with three demo brands, twelve products, and three weeks of history.
+
+<p align="center">
+  <img alt="Swagger UI for the content engine API" src="docs/images/api-docs.png" width="760">
+</p>
+
+Turn five products into twenty videos (needs `jq`):
+
+```bash
+API=http://localhost:3000/api
+CHANNEL=$(curl -s $API/channels | jq -r '.[] | select(.kind=="tiktok_shop") | .id')
+PRODUCTS=$(curl -s $API/products | jq -c '[.[:5][].id]')
+curl -s -X POST $API/batches -H 'content-type: application/json' \
+  -d "{\"productIds\":$PRODUCTS,\"channelId\":\"$CHANNEL\"}" | jq '{batch: .batch.id, itemCount}'
+```
+
+Follow the batch with `curl -s $API/batches | jq '.[0].progress'`.
+Below, one batch is still moving through render and captions while an earlier one is fully published:
+
+<p align="center">
+  <img alt="GET /api/batches showing one batch in progress and one published" src="docs/images/batch-run.png" width="560">
+</p>
+
+Each item stops in `review` with a video you can stream from `GET /api/files/<videoKey>`.
+To use real models, set the provider variables from [.env.example](.env.example), for example `LLM_PROVIDER=openai` and `OPENAI_API_KEY`.
+
+## Cost and capacity
+
+The capacity planner answers "what does 1,000 approved videos a day take?" from the same price book the cost ledger uses.
+At 1,000 a day it plans 2 render nodes and 3 reviewers, at about $0.13 per approved video.
+Human review is more than half of that, which is why the review policy, not the model bill, is the main lever.
+
+<table>
+  <tr>
+    <td valign="top" width="50%"><img alt="GET /api/capacity/plan?approvedPerDay=1000" src="docs/images/capacity-plan.png"><br><sub><code>GET /api/capacity/plan?approvedPerDay=1000</code> (estimate)</sub></td>
+    <td valign="top" width="50%"><img alt="GET /api/analytics/summary with item counts and cost per approved video" src="docs/images/cost-summary.png"><br><sub><code>GET /api/analytics/summary</code> on the seeded demo history</sub></td>
+  </tr>
+</table>
+
+Prices in the demo are estimates from a configurable price book, and sandbox metrics are synthetic.
+The formulas and a worked example are in [docs/COSTS.md](docs/COSTS.md).
+
+## Architecture
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#f3f4f6', 'primaryTextColor': '#14181f', 'primaryBorderColor': '#5b6472', 'lineColor': '#5b6472', 'clusterBkg': '#ffffff', 'clusterBorder': '#c9ced6', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
+flowchart LR
+  subgraph Clients
+    U[Operator or script]
+    N[n8n or any HTTP tool]
+  end
+  U & N --> API[REST API<br/>Fastify + zod]
+  API --> PG[(Postgres<br/>system of record)]
+  API --> RQ[(Redis<br/>BullMQ queues)]
+  RQ --> W[Workers<br/>one queue per stage]
+  W --> PG
+  W --> S3[(S3-compatible store<br/>media and renders)]
+  W --> MP[Model providers<br/>fake · openai · compatible]
+  W --> CH[Channel adapters]
+  W -.->|webhooks| N
+```
+
+| Piece | Choice | Why |
+| --- | --- | --- |
+| Language | TypeScript, pnpm monorepo | One type system from API schema to worker. [ADR 001](docs/adr/001-typescript-monorepo.md) |
+| State | Postgres + Drizzle | Items, runs, costs, reviews, and audit in one transactional store. [ADR 002](docs/adr/002-postgres-system-of-record.md) |
+| Jobs | BullMQ on Redis | Per-stage queues scale and fail independently. [ADR 003](docs/adr/003-bullmq-stage-queues.md) |
+| Render | SVG + FFmpeg | Deterministic, cheap, and runs on any CPU box. [ADR 005](docs/adr/005-ffmpeg-svg-renderer.md) |
+| Storage | Any S3 API | SeaweedFS locally, managed object storage in production. |
+
+The state machine, data model, and the scaling path from 100 to 10,000 approved videos a day are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Repository layout
+
+```text
+apps/
+  api/          REST API, ingestion, review actions, analytics, demo seed
+  worker/       stage processors, publisher, metrics, reconciler
+packages/
+  core/         domain rules: state machine, claims, compliance, QC, costs, capacity
+  db/           Drizzle schema, migrations, transitions, cost ledger
+  queue/        queue names, job ids, retry policy
+  providers/    fake, openai, openai_compatible drivers
+  render/       templates, SVG rasteriser, FFmpeg composition, probes
+  channels/     file export and sandbox channel adapters
+  storage/      S3 client
+docs/           plan, architecture, operations, costs, ADRs
+tests/e2e/      the demo flow against a running stack
+```
+
+## Extending it
+
+- **A new channel**: implement `ChannelAdapter` (`publish`, `dailyMetrics`) in `packages/channels` and register it in `createChannelAdapters`.
+- **A new model backend**: add a driver to `DRIVERS` in `packages/providers/src/factory.ts`. Anything that speaks the OpenAI protocol already works through `openai_compatible` (vLLM, Ollama, LM Studio, gateways).
+- **A new template**: add a `Template` in `packages/render/src/templates` and list it in `getTemplate`.
+- **A new rule**: compliance, QC, and review policy are pure functions in `packages/core`, with unit tests next to them.
+
+## Development
+
+```bash
+pnpm install
+docker compose up -d postgres redis s3   # infrastructure only
+cp .env.example .env
+pnpm dev                                 # api and worker with reload
+pnpm check                               # lint, typecheck, unit tests
+pnpm e2e                                 # demo flow against the running stack
+```
+
+The end-to-end test makes 20 videos by default.
+CI runs it on a 2 x 2 batch with `E2E_PRODUCTS=2 E2E_VARIANTS=2`.
 
 ## Docs
 
 - [Plan](docs/PLAN.md): phases and what each one demos.
 - [Architecture](docs/ARCHITECTURE.md): context, containers, pipeline, state machine, data model, scaling path.
 - [Operations](docs/OPERATIONS.md): SLOs, failure handling, approval policy, compliance, runbooks.
-- [Costs](docs/COSTS.md): cost per approved asset, formulas, worked example.
+- [Costs](docs/COSTS.md): cost per approved video, formulas, worked example.
 - [Decisions](docs/adr/README.md): architecture decision records.
 
-## Develop
+## Roadmap
 
-```bash
-pnpm install
-pnpm check   # lint + typecheck + unit tests
-```
+Planned, not built yet.
+
+- [ ] Web console: live pipeline board, batch creator, review queue with player, asset library.
+- [ ] n8n workflows: new product to batch, approval notifications, daily report.
+- [ ] Analytics and capacity pages in the console (the APIs above exist today).
+- [ ] Real channel adapters behind the same interface once partner API access is in place.
+
+## Contributing
+
+Issues and pull requests are welcome.
+Run `pnpm check` before opening a PR, and add an ADR under [docs/adr](docs/adr/README.md) for decisions that change the architecture.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE).
+Bundled fonts are under the SIL Open Font License; see [packages/render/fonts](packages/render/fonts).
+All demo media is generated by the project.
