@@ -37,7 +37,7 @@ export const sourceStage: StageHandler = async ({ item, deps, signal }) => {
     );
     const key = `library/generated/${product.id}.png`;
     const bytes = await deps.storage.put(key, generated.png, 'image/png');
-    const [asset] = await deps.db
+    const [inserted] = await deps.db
       .insert(schema.mediaAssets)
       .values({
         kind: 'image',
@@ -61,6 +61,10 @@ export const sourceStage: StageHandler = async ({ item, deps, signal }) => {
       })
       .onConflictDoNothing()
       .returning();
+    // Variants of a new product source in parallel; the one that loses the insert reuses the winner's row.
+    const asset =
+      inserted ??
+      (await deps.db.select().from(schema.mediaAssets).where(eq(schema.mediaAssets.storageKey, key)))[0];
     if (asset) images.push(asset);
     costs.push({ usage: { kind: 'image', images: 1 }, estimated: generated.usage.estimated });
   }

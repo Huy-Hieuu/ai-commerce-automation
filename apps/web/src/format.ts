@@ -20,6 +20,7 @@ export const count = (value: number) => new Intl.NumberFormat('en-US').format(va
 export function seconds(ms: number): string {
   if (ms < 1000) return `${Math.round(ms)}ms`;
   if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
+  if (ms < 120_000) return `${Math.round(ms / 1000)}s`;
   return `${Math.round(ms / 60_000)}m`;
 }
 
@@ -87,3 +88,32 @@ export const CHANNEL_LABEL: Record<string, string> = {
   instagram_reels: 'Instagram Reels',
   file_export: 'File export',
 };
+
+/** Cost ledger kinds in plain words. */
+export const COST_LABEL: Record<string, string> = {
+  review: 'Human review',
+  vision: 'Visual QC model',
+  tts: 'Voiceover',
+  image: 'Image generation',
+  llm: 'Script writing',
+  render: 'Rendering',
+  storage: 'Storage',
+};
+
+export const STAGE_LABEL: Record<string, string> = {
+  script: 'Script',
+  source: 'Sourcing',
+  compliance: 'Compliance',
+  render: 'Render',
+  caption: 'Captions',
+  qc: 'Auto QC',
+  publish: 'Publish',
+  metrics: 'Metrics',
+  webhook: 'Webhooks',
+};
+
+/** Compact numbers for big counts: 1.2k, 3.4M. */
+export const compact = (value: number) =>
+  new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+
+export const plural = (n: number, word: string) => `${count(n)} ${n === 1 ? word : `${word}s`}`;

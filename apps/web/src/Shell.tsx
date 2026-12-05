@@ -60,6 +60,8 @@ export function Shell() {
           <NavLink to="/batches/new">New batch</NavLink>
           <NavLink to="/library">Media library</NavLink>
           <NavLink to="/publishing">Publishing</NavLink>
+          <NavLink to="/analytics">Analytics</NavLink>
+          <NavLink to="/capacity">Capacity</NavLink>
         </nav>
         <div className="rail-foot">
           <a href="/docs" target="_blank" rel="noreferrer">

@@ -114,6 +114,7 @@ docker compose up -d --build --wait
 The first build takes a few minutes.
 Then open the console at [localhost:8080](http://localhost:8080).
 The API is on [localhost:3000/api](http://localhost:3000/api/health), with interactive docs at [localhost:3000/docs](http://localhost:3000/docs).
+n8n, with the [example workflows](#automation-with-n8n), is on [localhost:5678](http://localhost:5678).
 The database starts with three demo brands, twelve products, and three weeks of history.
 
 In the console, pick products, choose **Make videos**, and watch the batch move across the production board.
@@ -147,21 +148,43 @@ Follow the batch with `curl -s $API/batches | jq '.[0].progress'`.
 Each item stops in `review` with a video you can stream from `GET /api/files/<videoKey>`.
 To use real models, set the provider variables from [.env.example](.env.example), for example `LLM_PROVIDER=openai` and `OPENAI_API_KEY`.
 
-## Cost and capacity
+## Cost, margin, and capacity
 
-The capacity planner answers "what does 1,000 approved videos a day take?" from the same price book the cost ledger uses.
+**Analytics** shows what each approved video costs, what it earns once commission settles, and where the pipeline loses time.
+It covers videos reviewed per day, the funnel from views to orders, cost by kind, retries and p95 per stage, and profit by product, template, campaign, or brand.
+
+<p align="center">
+  <img alt="The analytics page: cost per approved video, settled commission, profit, a stacked chart of approved and rejected videos per day, the views-to-orders funnel, and cost by kind" src="docs/images/analytics.png">
+</p>
+
+**Capacity** answers "what does 1,000 approved videos a day take?" from the same price book the cost ledger uses.
+Drag the slider from 100 to 10,000 a day to see render nodes, worker replicas, reviewers, and cost per approved video at each tier.
 At 1,000 a day it plans 2 render nodes and 3 reviewers, at about $0.13 per approved video.
 Human review is more than half of that, which is why the review policy, not the model bill, is the main lever.
 
-<table>
-  <tr>
-    <td valign="top" width="50%"><img alt="GET /api/capacity/plan?approvedPerDay=1000" src="docs/images/capacity-plan.png"><br><sub><code>GET /api/capacity/plan?approvedPerDay=1000</code> (estimate)</sub></td>
-    <td valign="top" width="50%"><img alt="GET /api/analytics/summary with item counts and cost per approved video" src="docs/images/cost-summary.png"><br><sub><code>GET /api/analytics/summary</code> on the seeded demo history</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img alt="The capacity planner at 1,000 approved videos a day: 2 render nodes, 3 reviewers, $0.130 per approved video, with the cost broken down by kind" src="docs/images/capacity.png">
+</p>
 
 Prices in the demo are estimates from a configurable price book, and sandbox metrics are synthetic.
 The formulas and a worked example are in [docs/COSTS.md](docs/COSTS.md).
+Both pages read the API (`GET /api/analytics/*`, `GET /api/capacity/plan`), so the same numbers are available to scripts.
+
+## Automation with n8n
+
+`docker compose up` also starts [n8n](https://n8n.io) on [localhost:5678](http://localhost:5678) with three example workflows, already switched on:
+
+- **New product to batch**: a webhook that saves a product and starts a batch for it.
+- **Review notifications**: when a batch finishes or a video runs out of retries, a chat message with a link to the console.
+- **Daily report**: every morning, yesterday's output, spend, settled commission, and the review backlog.
+
+<p align="center">
+  <img alt="The Review notifications workflow in n8n after a batch finished, with the message it wrote: 2 of 2 videos are ready for review" src="docs/images/n8n.png">
+</p>
+
+n8n is a client of the public API and the outbound webhooks, never part of the pipeline, so a down n8n never blocks production ([ADR 008](docs/adr/008-api-first-n8n-optional.md)).
+Set `NOTIFY_WEBHOOK_URL` to a chat incoming webhook to receive the messages.
+Payloads and a `curl` to try it are in [n8n/README.md](n8n/README.md).
 
 ## Architecture
 
@@ -199,7 +222,7 @@ The state machine, data model, and the scaling path from 100 to 10,000 approved 
 apps/
   api/          REST API, ingestion, review actions, analytics, demo seed
   worker/       stage processors, publisher, metrics, reconciler
-  web/          operator console: board, review, products, batches, library, publishing
+  web/          operator console: board, review, products, batches, library, publishing, analytics, capacity
 packages/
   core/         domain rules: state machine, claims, compliance, QC, costs, capacity
   db/           Drizzle schema, migrations, transitions, cost ledger
@@ -208,6 +231,7 @@ packages/
   render/       templates, SVG rasteriser, FFmpeg composition, probes
   channels/     file export and sandbox channel adapters
   storage/      S3 client
+n8n/            example workflows and the script that loads them
 docs/           plan, architecture, operations, costs, ADRs
 tests/e2e/      the demo flow against a running stack
 ```
@@ -244,8 +268,8 @@ CI runs it on a 2 x 2 batch with `E2E_PRODUCTS=2 E2E_VARIANTS=2`.
 ## Roadmap
 
 - [x] Web console: live pipeline board, batch creator, review queue with player, asset library, publishing.
-- [ ] n8n workflows: new product to batch, approval notifications, daily report.
-- [ ] Analytics and capacity pages in the console (the APIs above exist today).
+- [x] n8n workflows: new product to batch, review notifications, daily report.
+- [x] Analytics and capacity pages in the console.
 - [ ] Real channel adapters behind the same interface once partner API access is in place.
 
 ## Contributing

@@ -4,7 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
+import { Analytics } from './pages/Analytics.tsx';
 import { Board } from './pages/Board.tsx';
+import { Capacity } from './pages/Capacity.tsx';
 import { ItemPage } from './pages/ItemPage.tsx';
 import { Library } from './pages/Library.tsx';
 import { NewBatch } from './pages/NewBatch.tsx';
@@ -27,6 +29,8 @@ const router = createBrowserRouter([
       { path: 'batches/new', element: <NewBatch /> },
       { path: 'library', element: <Library /> },
       { path: 'publishing', element: <Publishing /> },
+      { path: 'analytics', element: <Analytics /> },
+      { path: 'capacity', element: <Capacity /> },
       { path: 'items/:id', element: <ItemPage /> },
     ],
   },

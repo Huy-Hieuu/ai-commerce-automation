@@ -1,0 +1,110 @@
+{
+  "id": "acaReviewNotify1",
+  "name": "Review notifications",
+  "active": true,
+  "nodes": [
+    {
+      "id": "56a5cce5-9ed3-4b65-89d6-3e35414fc2ef",
+      "name": "System events",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "6d331ae7-2ce3-40ef-ad6e-ae40aaa058dc",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "aca-events",
+        "options": {}
+      }
+    },
+    {
+      "id": "5491b200-678d-4f1f-be99-1c11409de39a",
+      "name": "Worth a message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0],
+      "parameters": {
+        "jsCode": "// Reviewers hear about finished batches and videos that ran out of retries, not every item.\nconst { event, data } = $input.first().json.body;\nif (event === 'batch.completed') return [{ json: { event, path: `batches/${data.batchId}`, data } }];\nif (event === 'item.failed' && data.permanent !== false) return [{ json: { event, path: `items/${data.itemId}`, data } }];\nreturn [];"
+      }
+    },
+    {
+      "id": "febb59ea-cf2d-4882-acfb-951a08b5a0e5",
+      "name": "Load details",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 0],
+      "parameters": {
+        "url": "={{ $env.ACA_API_URL }}/{{ $json.path }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "f989ed72-a171-44a4-a26a-538602e0b4c3",
+      "name": "Write message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 0],
+      "parameters": {
+        "jsCode": "const { event, data } = $('Worth a message').first().json;\nconst detail = $input.first().json;\nconst consoleUrl = $env.ACA_CONSOLE_URL;\nconst text = event === 'batch.completed'\n  ? `${data.ready} of ${data.total} videos from \"${detail.name}\" are ready for review: ${consoleUrl}/review`\n  : `A video for ${detail.product.title} failed in ${data.stage} after its retries: ${data.error}. ${consoleUrl}/items/${detail.id}`;\nreturn [{ json: { text } }];"
+      }
+    },
+    {
+      "id": "d6324631-88ec-4fb4-b60d-f982d53d0845",
+      "name": "Notifications on?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [960, 0],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "4b3cc564-7a94-4ed8-ad31-4fbda81efb1b",
+              "leftValue": "={{ $env.NOTIFY_WEBHOOK_URL }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0b1f6c1e-6f62-4b8e-9a39-3f1c2d6a7e01",
+      "name": "Send to chat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1200, -100],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NOTIFY_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.text }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "0b1f6c1e-6f62-4b8e-9a39-3f1c2d6a7e02",
+      "name": "Notifications off",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1200, 100],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "System events": { "main": [[{ "node": "Worth a message", "type": "main", "index": 0 }]] },
+    "Worth a message": { "main": [[{ "node": "Load details", "type": "main", "index": 0 }]] },
+    "Load details": { "main": [[{ "node": "Write message", "type": "main", "index": 0 }]] },
+    "Write message": { "main": [[{ "node": "Notifications on?", "type": "main", "index": 0 }]] },
+    "Notifications on?": {
+      "main": [
+        [{ "node": "Send to chat", "type": "main", "index": 0 }],
+        [{ "node": "Notifications off", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

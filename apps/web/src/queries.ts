@@ -5,12 +5,15 @@ import {
   type Brand,
   type Campaign,
   type Channel,
+  type Grouping,
   type ItemDetail,
   type ItemSummary,
   type LibraryAsset,
   type Product,
+  type ProfitRow,
   type Summary,
   type Template,
+  type ThroughputDay,
 } from './api.ts';
 
 /** Live views poll; reference data is cached for the session. */
@@ -66,4 +69,18 @@ export const useSummary = () =>
     queryKey: ['summary'],
     queryFn: () => api<Summary>('/analytics/summary'),
     refetchInterval: 10_000,
+  });
+
+export const useThroughput = (days: number) =>
+  useQuery({
+    queryKey: ['throughput', days],
+    queryFn: () => api<ThroughputDay[]>(`/analytics/throughput?days=${days}`),
+    refetchInterval: 30_000,
+  });
+
+export const useProfitability = (by: Grouping) =>
+  useQuery({
+    queryKey: ['profitability', by],
+    queryFn: () => api<ProfitRow[]>(`/analytics/profitability?by=${by}`),
+    refetchInterval: 30_000,
   });
