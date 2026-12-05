@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="140" viewBox="0 0 700 140" role="img" aria-label="ai-commerce-automation">
+  <rect x="8" y="14" width="64" height="112" rx="14" fill="#14181f"/>
+  <g transform="translate(16 24)">
+    <rect x="0" y="0" width="8" height="70" rx="2" fill="#d4b21f"/>
+    <rect x="8" y="0" width="8" height="70" fill="#1fa9bd"/>
+    <rect x="16" y="0" width="8" height="70" fill="#38a35a"/>
+    <rect x="24" y="0" width="8" height="70" fill="#b2479f"/>
+    <rect x="32" y="0" width="8" height="70" fill="#d24d43"/>
+    <rect x="40" y="0" width="8" height="70" rx="2" fill="#3b5bd6"/>
+    <rect x="0" y="76" width="48" height="16" rx="3" fill="#ffffff" opacity="0.9"/>
+    <path d="M20 79 L30 84 L20 89 Z" fill="#14181f"/>
+  </g>
+  <text x="96" y="78" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="44" font-weight="800" letter-spacing="-1.2" fill="#14181f">ai-commerce-automation</text>
+  <text x="98" y="108" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" fill="#5b6472">Product data in. Reviewed short videos out.</text>
+</svg>
