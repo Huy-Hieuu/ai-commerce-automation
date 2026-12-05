@@ -57,7 +57,7 @@ flowchart TB
   end
   PG[(Postgres<br/>system of record)]
   RD[(Redis<br/>BullMQ queues)]
-  S3[(S3 / MinIO<br/>media and renders)]
+  S3[(S3-compatible store<br/>media and renders)]
   MP[Model providers]
   CH[Channel adapters]
 
@@ -81,7 +81,7 @@ flowchart TB
 | `apps/web` | Operator console | Static files on a CDN |
 | Postgres | Items, state, audit log, cost ledger, reviews, publications, metrics | Vertical first, then read replicas and partitioned history tables |
 | Redis | Queues, retries, delayed jobs | Vertical, then a cluster with queues partitioned by brand |
-| S3 / MinIO | Library media, drafts, final videos, captions, exports | Managed object storage + CDN |
+| S3-compatible store (SeaweedFS locally) | Library media, drafts, final videos, captions, exports | Managed object storage + CDN |
 
 ### Packages
 

@@ -42,12 +42,12 @@ Scope:
 - `packages/queue`: queue names, job ids, retry and backoff policy per stage.
 - `packages/providers`: `ModelProvider` per capability (llm, vision, tts, image) with `fake`, `openai`, and `openai_compatible` drivers.
 - `packages/render`: three FFmpeg templates, SVG frame composer, caption overlays, media probing for QC.
-- `packages/storage`: S3-compatible object storage (MinIO locally).
+- `packages/storage`: S3-compatible object storage (SeaweedFS locally).
 - `packages/channels`: `file_export` (real, writes files) and sandbox adapters for TikTok Shop and Instagram Reels (never post).
 - `apps/worker`: stage runner with timeouts, retries, dead-letter, audit log, cost ledger, reconciler.
 - `apps/api`: Fastify REST API with OpenAPI docs at `/docs`.
 - Seed: demo brands, products, generated product imagery, generated music beds, all with licence records.
-- `docker compose up` runs postgres, redis, minio, api, worker.
+- `docker compose up` runs postgres, redis, SeaweedFS (S3), api, worker.
 - End-to-end test: 5 products to 20 review-ready videos, approve, publish to file export, ingest metrics.
 
 Demoable:

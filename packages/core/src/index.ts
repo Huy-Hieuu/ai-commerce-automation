@@ -6,6 +6,7 @@ export * from './compliance.ts';
 export * from './cost-model.ts';
 export * from './hash.ts';
 export * from './licence.ts';
+export * from './pricing.ts';
 export * from './qc-rules.ts';
 export * from './report.ts';
 export * from './review-policy.ts';

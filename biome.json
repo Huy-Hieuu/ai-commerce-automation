@@ -20,5 +20,11 @@
       "style": { "noNonNullAssertion": "off" }
     }
   },
+  "overrides": [
+    {
+      "includes": ["tests/e2e/**"],
+      "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } }
+    }
+  ],
   "assist": { "actions": { "source": { "organizeImports": "on" } } }
 }

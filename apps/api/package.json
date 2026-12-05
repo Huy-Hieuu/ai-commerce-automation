@@ -1,0 +1,29 @@
+{
+  "name": "@aca/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "start": "tsx src/main.ts",
+    "seed": "tsx src/seed/cli.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@aca/channels": "workspace:*",
+    "@aca/core": "workspace:*",
+    "@aca/db": "workspace:*",
+    "@aca/providers": "workspace:*",
+    "@aca/queue": "workspace:*",
+    "@aca/render": "workspace:*",
+    "@aca/storage": "workspace:*",
+    "@fastify/cors": "11.4.3",
+    "@fastify/swagger": "9.9.5",
+    "@fastify/swagger-ui": "5.2.6",
+    "csv-parse": "6.2.1",
+    "drizzle-orm": "0.44.7",
+    "fastify": "5.6.2",
+    "fastify-type-provider-zod": "4.0.2",
+    "zod": "3.25.76"
+  }
+}

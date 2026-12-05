@@ -1,0 +1,17 @@
+{
+  "name": "@aca/queue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@aca/core": "workspace:*",
+    "bullmq": "5.58.9",
+    "ioredis": "5.7.0"
+  }
+}

@@ -24,3 +24,23 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+
+  e2e:
+    name: End-to-end demo flow (docker compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: docker compose up -d --build --wait
+      - run: pnpm e2e
+        env:
+          E2E_PRODUCTS: 2
+          E2E_VARIANTS: 2
+      - if: failure()
+        run: docker compose logs --no-color --tail 300

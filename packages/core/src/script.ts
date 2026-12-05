@@ -33,3 +33,23 @@ export function scriptTexts(script: Script): string[] {
 export function scriptLines(script: Script): string[] {
   return [script.hook, ...script.beats.map((beat) => beat.text), script.cta];
 }
+
+/** Everything the script writer may use. Anything not in here must not appear in the script. */
+export interface ScriptBrief {
+  brand: { name: string; voice: string };
+  product: {
+    title: string;
+    category: string;
+    /** Display price, e.g. "$39". Must also appear in the product facts. */
+    price: string;
+    /** Display discount, e.g. "30% off", when the product is on sale. */
+    discount?: string;
+    features: string[];
+    claims: { id: string; text: string }[];
+  };
+  templateId: string;
+  variant: number;
+  /** Disclosure the caption must carry, or null when the channel does not require one. */
+  disclosure: string | null;
+  maxHashtags: number;
+}

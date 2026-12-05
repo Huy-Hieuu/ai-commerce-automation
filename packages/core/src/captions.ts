@@ -12,7 +12,7 @@ export interface TimedSegment {
 }
 
 /**
- * Splits each segment into short cues (at most `maxWords` words) and spreads the
+ * Splits each segment into balanced short cues (at most `maxWords` words each) and spreads the
  * segment's time across them proportionally to their character length.
  */
 export function buildCues(segments: readonly TimedSegment[], maxWords = 4): Cue[] {
@@ -20,8 +20,11 @@ export function buildCues(segments: readonly TimedSegment[], maxWords = 4): Cue[
   for (const segment of segments) {
     const words = segment.text.split(/\s+/).filter(Boolean);
     if (words.length === 0) continue;
+    // Balanced chunks: 5 words at max 4 become 3 + 2, never 4 + 1.
+    const count = Math.ceil(words.length / maxWords);
+    const size = Math.ceil(words.length / count);
     const chunks: string[] = [];
-    for (let i = 0; i < words.length; i += maxWords) chunks.push(words.slice(i, i + maxWords).join(' '));
+    for (let i = 0; i < words.length; i += size) chunks.push(words.slice(i, i + size).join(' '));
     const totalChars = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
     const span = segment.endSec - segment.startSec;
     let cursor = segment.startSec;
