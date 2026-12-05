@@ -44,6 +44,7 @@ export function registerBatchRoutes(app: App, deps: ApiDeps) {
     async (request, reply) => {
       const [product] = await saveProducts(deps, [request.body.product], 'api');
       const result = await createBatch(deps, {
+        name: `New product: ${product!.title}`,
         productIds: [product!.id],
         variantsPerProduct: request.body.variants,
         templateIds: ['spotlight', 'three-reasons', 'ugc-captions'],

@@ -1,0 +1,108 @@
+{
+  "id": "acaDailyReport01",
+  "name": "Daily report",
+  "active": true,
+  "nodes": [
+    {
+      "id": "0b1f6c1e-6f62-4b8e-9a39-3f1c2d6a7e11",
+      "name": "Every morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0],
+      "parameters": {
+        "rule": { "interval": [{ "field": "cronExpression", "expression": "0 8 * * *" }] }
+      }
+    },
+    {
+      "id": "0b1f6c1e-6f62-4b8e-9a39-3f1c2d6a7e12",
+      "name": "Totals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "parameters": {
+        "url": "={{ $env.ACA_API_URL }}/analytics/summary",
+        "options": {}
+      }
+    },
+    {
+      "id": "0b1f6c1e-6f62-4b8e-9a39-3f1c2d6a7e13",
+      "name": "Yesterday",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 0],
+      "parameters": {
+        "url": "={{ $env.ACA_API_URL }}/analytics/throughput?days=2",
+        "options": {}
+      }
+    },
+    {
+      "id": "0b1f6c1e-6f62-4b8e-9a39-3f1c2d6a7e14",
+      "name": "Write report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 0],
+      "parameters": {
+        "jsCode": "const totals = $('Totals').first().json;\nconst day = $input.all()[0].json; // throughput is oldest first: [yesterday, today]\nconst usd = (n) => `$${n.toFixed(2)}`;\nconst worst = [...totals.stages].sort((a, b) => b.failureRate - a.failureRate)[0];\nconst lines = [\n  `Daily report for ${day.day}`,\n  `${day.approved} approved, ${day.rejected} rejected, ${day.published} published.`,\n  `Spent ${usd(day.costUsd)}, settled ${usd(day.settledUsd)} in commission.`,\n  `Cost per approved video so far: ${usd(totals.cost.perApprovedUsd ?? 0)}. Approval rate ${Math.round((totals.quality.approvalRate ?? 0) * 100)}%.`,\n  `${totals.items.byState.review ?? 0} videos wait for review. Most retried stage: ${worst.stage} (${(worst.failureRate * 100).toFixed(1)}%).`,\n  `${$env.ACA_CONSOLE_URL}/analytics`,\n];\nreturn [{ json: { text: lines.join('\\n') } }];"
+      }
+    },
+    {
+      "id": "0b1f6c1e-6f62-4b8e-9a39-3f1c2d6a7e15",
+      "name": "Notifications on?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [960, 0],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "0b1f6c1e-6f62-4b8e-9a39-3f1c2d6a7e16",
+              "leftValue": "={{ $env.NOTIFY_WEBHOOK_URL }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0b1f6c1e-6f62-4b8e-9a39-3f1c2d6a7e17",
+      "name": "Send to chat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1200, -100],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NOTIFY_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.text }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "0b1f6c1e-6f62-4b8e-9a39-3f1c2d6a7e18",
+      "name": "Notifications off",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1200, 100],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Every morning": { "main": [[{ "node": "Totals", "type": "main", "index": 0 }]] },
+    "Totals": { "main": [[{ "node": "Yesterday", "type": "main", "index": 0 }]] },
+    "Yesterday": { "main": [[{ "node": "Write report", "type": "main", "index": 0 }]] },
+    "Write report": { "main": [[{ "node": "Notifications on?", "type": "main", "index": 0 }]] },
+    "Notifications on?": {
+      "main": [
+        [{ "node": "Send to chat", "type": "main", "index": 0 }],
+        [{ "node": "Notifications off", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

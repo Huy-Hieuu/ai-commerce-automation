@@ -43,7 +43,7 @@ export async function createBatch(deps: ApiDeps, input: CreateBatchInput) {
     const [batch] = await tx
       .insert(schema.batches)
       .values({
-        name: input.name ?? `${products.length} products x ${input.variantsPerProduct} variants`,
+        name: input.name ?? defaultBatchName(products.length, input.variantsPerProduct),
         campaignId: input.campaignId ?? null,
         channelId: channel.id,
         productIds,
@@ -98,3 +98,8 @@ async function checkBudget(deps: ApiDeps, itemCount: number): Promise<void> {
     );
   }
 }
+
+const plural = (n: number, word: string) => `${n} ${n === 1 ? word : `${word}s`}`;
+
+export const defaultBatchName = (products: number, variants: number) =>
+  `${plural(products, 'product')} x ${plural(variants, 'variant')}`;

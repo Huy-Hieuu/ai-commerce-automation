@@ -1,0 +1,68 @@
+{
+  "id": "acaNewProduct01",
+  "name": "New product to batch",
+  "active": true,
+  "nodes": [
+    {
+      "id": "9d3aaf44-a60c-4235-95b3-90a343a70b84",
+      "name": "New product",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "ceee65c0-8bea-4a10-94b1-f61a72e3d6bc",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-product",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "8218a5b0-e5ea-4ff3-87a2-c5101b483b87",
+      "name": "List channels",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "parameters": {
+        "url": "={{ $env.ACA_API_URL }}/channels",
+        "options": {}
+      }
+    },
+    {
+      "id": "b5907da6-8e2f-4ed6-885a-2477a87b3ae6",
+      "name": "Pick channel",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 0],
+      "parameters": {
+        "jsCode": "// The caller may name a channel kind; TikTok Shop (sandbox) is the default.\nconst wanted = $('New product').first().json.body.channel ?? 'tiktok_shop';\nconst channel = $input.all().map((item) => item.json).find((c) => c.kind === wanted);\nif (!channel) throw new Error(`No channel of kind ${wanted}`);\nreturn [{ json: { channelId: channel.id } }];"
+      }
+    },
+    {
+      "id": "4e951419-8251-432a-8d83-9aa5f8afc4a1",
+      "name": "Start batch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.ACA_API_URL }}/batches/from-product",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "x-api-key", "value": "={{ $env.ACA_API_KEY }}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ product: $('New product').first().json.body.product, channelId: $json.channelId, variants: $('New product').first().json.body.variants ?? 4, requestedBy: 'n8n' }) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "New product": { "main": [[{ "node": "List channels", "type": "main", "index": 0 }]] },
+    "List channels": { "main": [[{ "node": "Pick channel", "type": "main", "index": 0 }]] },
+    "Pick channel": { "main": [[{ "node": "Start batch", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

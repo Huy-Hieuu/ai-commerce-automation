@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { fileUrl, post } from '../api.ts';
 import { ErrorNote, PageHead } from '../components.tsx';
-import { CHANNEL_LABEL, money, price } from '../format.ts';
+import { CHANNEL_LABEL, money, plural, price } from '../format.ts';
 import { useCampaigns, useChannels, useProducts, useTemplates } from '../queries.ts';
 
 /** Estimated machine cost of one video from the shared price book (review time is priced separately). */
@@ -172,7 +172,7 @@ export function NewBatch() {
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={`${productIds.length} products x ${variants} variants`}
+                placeholder={`${plural(productIds.length, 'product')} x ${plural(variants, 'variant')}`}
                 maxLength={120}
               />
             </label>
@@ -181,10 +181,9 @@ export function NewBatch() {
           <div className="batch-total">
             <p>
               <span className="equation">
-                {productIds.length} {productIds.length === 1 ? 'product' : 'products'} x {variants}{' '}
-                {variants === 1 ? 'variant' : 'variants'}
+                {plural(productIds.length, 'product')} x {plural(variants, 'variant')}
               </span>
-              <strong>{total} videos</strong>
+              <strong>{plural(total, 'video')}</strong>
             </p>
             <p className="muted">
               About {money(total * PER_VIDEO)} in model and render cost before review, at list prices.
@@ -195,7 +194,7 @@ export function NewBatch() {
               className="button primary large"
               disabled={total === 0 || templateIds.length === 0 || !channelId || create.isPending}
             >
-              {create.isPending ? 'Starting' : `Make ${total} videos`}
+              {create.isPending ? 'Starting' : `Make ${plural(total, 'video')}`}
             </button>
           </div>
         </div>

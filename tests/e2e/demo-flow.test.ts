@@ -126,4 +126,37 @@ describe('demo flow', () => {
     expect(summary.cost.perApprovedUsd).toBeGreaterThan(0);
     expect(summary.items.byState.published).toBeGreaterThanOrEqual(TOTAL - 1);
   });
+
+  it('starts a batch for a brand-new product in one call, as the n8n workflow does', async () => {
+    const channels = await call<any[]>('/channels');
+    const sku = `E2E-NEW-${Date.now()}`;
+    // No photos yet: every variant needs the generated background, and they source in parallel.
+    const created = await post('/batches/from-product', {
+      product: {
+        brandSlug: 'lune-atelier',
+        sku,
+        title: 'Washed Silk Scarf',
+        category: 'fashion',
+        priceCents: 3400,
+        features: ['70 x 70 cm square', 'Hand-rolled edges'],
+        claims: [{ id: 'silk', text: '100% mulberry silk' }],
+      },
+      channelId: channels.find((c) => c.kind === 'tiktok_shop').id,
+      variants: 2,
+      requestedBy: 'e2e',
+    });
+    expect(created.product.sku).toBe(sku);
+    expect(created.itemCount).toBe(2);
+
+    const progress = await waitFor(
+      'the new product batch to leave the pipeline',
+      async () => {
+        const batch = await call(`/batches/${created.batch.id}`);
+        const inFlight = PIPELINE.reduce((sum, stage) => sum + (batch.progress[stage] ?? 0), 0);
+        return inFlight === 0 ? batch.progress : null;
+      },
+      10 * 60_000,
+    );
+    expect(progress).toEqual({ review: 2 });
+  });
 });

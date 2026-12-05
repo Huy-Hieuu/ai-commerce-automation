@@ -224,7 +224,49 @@ export interface StageHealth {
 
 export interface Summary {
   items: { total: number; byState: Partial<Record<ItemState, number>>; approved: number };
-  cost: { totalUsd: number; perApprovedUsd: number | null };
+  cost: {
+    totalUsd: number;
+    perApprovedUsd: number | null;
+    byKind: { name: string; amount: number }[];
+    estimatedShare: number;
+  };
   quality: { approvalRate: number | null; pipelineFailureRate: number | null };
   stages: StageHealth[];
+  revenue: {
+    views: number;
+    clicks: number;
+    orders: number;
+    gmv: number;
+    commission: number;
+    settled: number;
+    ctr: number | null;
+    conversion: number | null;
+    profitUsd: number;
+  };
+}
+
+export interface ThroughputDay {
+  day: string;
+  created: number;
+  approved: number;
+  rejected: number;
+  published: number;
+  costUsd: number;
+  settledUsd: number;
+}
+
+export type Grouping = 'product' | 'template' | 'campaign' | 'brand';
+
+export interface ProfitRow {
+  key: string;
+  label: string;
+  items: number;
+  approved: number;
+  published: number;
+  costUsd: number;
+  views: number;
+  orders: number;
+  settledUsd: number;
+  profitUsd: number;
+  costPerApprovedUsd: number | null;
 }
