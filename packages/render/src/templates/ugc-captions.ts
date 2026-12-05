@@ -7,7 +7,7 @@ import {
   type Template,
   WIDTH,
 } from '../template.ts';
-import { escapeXml, fitText, textBlock } from '../text-layout.ts';
+import { escapeXml, fitText, textBlock, textWidth } from '../text-layout.ts';
 
 const HIGHLIGHT = '#ffe14d';
 const STROKE = 'stroke="#000000" stroke-width="12" stroke-linejoin="round" paint-order="stroke"';
@@ -94,7 +94,9 @@ export const ugcCaptions: Template = {
 
 function handle(ctx: FrameContext): string {
   const initial = ctx.brand.name.charAt(0).toUpperCase();
-  return `<circle cx="104" cy="176" r="40" fill="${ctx.brand.accent}" stroke="#ffffff" stroke-width="4"/>${textBlock([initial], { x: 104, y: 191, fontSize: 42, lineHeight: 0, family: 'Inter', weight: 800, fill: '#ffffff', anchor: 'middle' })}${textBlock([ctx.brand.handle], { x: 164, y: 188, fontSize: 36, lineHeight: 0, family: 'Inter', weight: 600, fill: '#ffffff', extra: 'stroke="#000" stroke-opacity="0.25" stroke-width="2" paint-order="stroke"' })}`;
+  // A dark pill keeps the handle readable on light media.
+  const pillWidth = Math.ceil(textWidth(ctx.brand.handle, 36, 'inter-semibold') + 136);
+  return `<rect x="56" y="128" width="${pillWidth}" height="96" rx="48" fill="#000000" fill-opacity="0.38"/><circle cx="104" cy="176" r="40" fill="${ctx.brand.accent}" stroke="#ffffff" stroke-width="4"/>${textBlock([initial], { x: 104, y: 191, fontSize: 42, lineHeight: 0, family: 'Inter', weight: 800, fill: '#ffffff', anchor: 'middle' })}${textBlock([ctx.brand.handle], { x: 164, y: 188, fontSize: 36, lineHeight: 0, family: 'Inter', weight: 600, fill: '#ffffff', extra: 'stroke="#000" stroke-opacity="0.25" stroke-width="2" paint-order="stroke"' })}`;
 }
 
 function stroked(text: string, centerY: number, maxSize: number, maxLines: number, fill = '#ffffff'): string {

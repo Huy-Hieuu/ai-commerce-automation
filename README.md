@@ -112,13 +112,27 @@ docker compose up -d --build --wait
 ```
 
 The first build takes a few minutes.
-Then the API is on [localhost:3000/api](http://localhost:3000/api/health), with interactive docs at [localhost:3000/docs](http://localhost:3000/docs).
+Then open the console at [localhost:8080](http://localhost:8080).
+The API is on [localhost:3000/api](http://localhost:3000/api/health), with interactive docs at [localhost:3000/docs](http://localhost:3000/docs).
 The database starts with three demo brands, twelve products, and three weeks of history.
+
+In the console, pick products, choose **Make videos**, and watch the batch move across the production board.
+Each lane is one pipeline stage, with its p95 time and the share of attempts that needed a retry.
+Here a 20-video batch is still in render and captions while earlier videos wait for review or are already published:
+
+<p align="center">
+  <img alt="The production board in the console: one lane per pipeline stage, with a batch in render and captions and videos waiting for review" src="docs/images/batch-run.png">
+</p>
+
+Finished videos wait in **Review**, riskiest first, with the player, the script, every check, and the media licences side by side.
+Approve with A, reject with R, or edit the script with E, which re-runs the checks and the render.
+Approved videos go out from **Publishing**.
 
 <p align="center">
   <img alt="Swagger UI for the content engine API" src="docs/images/api-docs.png" width="760">
 </p>
 
+Everything the console does goes through the API, so a script can do it too.
 Turn five products into twenty videos (needs `jq`):
 
 ```bash
@@ -130,12 +144,6 @@ curl -s -X POST $API/batches -H 'content-type: application/json' \
 ```
 
 Follow the batch with `curl -s $API/batches | jq '.[0].progress'`.
-Below, one batch is still moving through render and captions while an earlier one is fully published:
-
-<p align="center">
-  <img alt="GET /api/batches showing one batch in progress and one published" src="docs/images/batch-run.png" width="560">
-</p>
-
 Each item stops in `review` with a video you can stream from `GET /api/files/<videoKey>`.
 To use real models, set the provider variables from [.env.example](.env.example), for example `LLM_PROVIDER=openai` and `OPENAI_API_KEY`.
 
@@ -191,6 +199,7 @@ The state machine, data model, and the scaling path from 100 to 10,000 approved 
 apps/
   api/          REST API, ingestion, review actions, analytics, demo seed
   worker/       stage processors, publisher, metrics, reconciler
+  web/          operator console: board, review, products, batches, library, publishing
 packages/
   core/         domain rules: state machine, claims, compliance, QC, costs, capacity
   db/           Drizzle schema, migrations, transitions, cost ledger
@@ -216,7 +225,7 @@ tests/e2e/      the demo flow against a running stack
 pnpm install
 docker compose up -d postgres redis s3   # infrastructure only
 cp .env.example .env
-pnpm dev                                 # api and worker with reload
+pnpm dev                                 # api, worker, and console (localhost:5173) with reload
 pnpm check                               # lint, typecheck, unit tests
 pnpm e2e                                 # demo flow against the running stack
 ```
@@ -234,9 +243,7 @@ CI runs it on a 2 x 2 batch with `E2E_PRODUCTS=2 E2E_VARIANTS=2`.
 
 ## Roadmap
 
-Planned, not built yet.
-
-- [ ] Web console: live pipeline board, batch creator, review queue with player, asset library.
+- [x] Web console: live pipeline board, batch creator, review queue with player, asset library, publishing.
 - [ ] n8n workflows: new product to batch, approval notifications, daily report.
 - [ ] Analytics and capacity pages in the console (the APIs above exist today).
 - [ ] Real channel adapters behind the same interface once partner API access is in place.

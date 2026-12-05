@@ -2,6 +2,8 @@
  * Approximate text metrics for SVG layout. resvg cannot measure text for us, so widths are
  * estimated per character class and font; factors are tuned slightly wide so text never clips.
  */
+import { glueAcronymNumbers } from '@aca/core';
+
 export type FontFace = 'inter-regular' | 'inter-semibold' | 'inter-extrabold' | 'anton' | 'serif';
 
 const FACE_FACTOR: Record<FontFace, number> = {
@@ -31,7 +33,7 @@ export function textWidth(text: string, fontSize: number, face: FontFace): numbe
 export function wrapText(text: string, fontSize: number, maxWidth: number, face: FontFace): string[] {
   const lines: string[] = [];
   let line = '';
-  for (const word of text.split(/\s+/).filter(Boolean)) {
+  for (const word of glueAcronymNumbers(text.split(/\s+/).filter(Boolean))) {
     const candidate = line ? `${line} ${word}` : word;
     if (line && textWidth(candidate, fontSize, face) > maxWidth) {
       lines.push(line);

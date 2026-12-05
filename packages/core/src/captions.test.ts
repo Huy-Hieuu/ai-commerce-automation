@@ -14,6 +14,14 @@ describe('buildCues', () => {
     expect(cues.map((c) => c.text)).toEqual(['Gets softer with', 'every wash']);
   });
 
+  it('never splits an acronym from its number', () => {
+    const cues = buildCues(
+      [{ text: 'Is the Daily Mineral Sunscreen SPF 50 worth $19?', startSec: 0, endSec: 4 }],
+      3,
+    );
+    expect(cues.some((c) => c.text.includes('SPF 50'))).toBe(true);
+  });
+
   it('produces valid cues for a typical script', () => {
     const cues = buildCues([
       { text: 'Stop scrolling, this linen shirt is unreal', startSec: 0, endSec: 3 },

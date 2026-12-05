@@ -9,7 +9,7 @@ import {
   type Template,
   WIDTH,
 } from '../template.ts';
-import { fitText, textBlock } from '../text-layout.ts';
+import { fitText, textBlock, textWidth } from '../text-layout.ts';
 
 const INK = '#16130f';
 const CREAM = '#f4eee6';
@@ -36,7 +36,7 @@ export const spotlight: Template = {
       const lineHeight = fit.fontSize * 1.04;
       const top = 1530 - lineHeight * (fit.lines.length - 1);
       const chip = ctx.angle.toUpperCase();
-      const chipWidth = chip.length * 17 + 56;
+      const chipWidth = Math.ceil(textWidth(chip, 26, 'inter-semibold') + chip.length * 3 + 56);
       body += `<rect x="72" y="${top - fit.fontSize - 96}" width="${chipWidth}" height="58" rx="29" fill="${ctx.brand.accent}"/>`;
       body += textBlock([chip], {
         x: 100,

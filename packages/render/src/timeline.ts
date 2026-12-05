@@ -20,6 +20,8 @@ export interface Timeline {
   transitionSec: number;
 }
 
+export const DEFAULT_TRANSITION_SEC = 0.35;
+
 /**
  * Lays lines end to end. Each line is visible for max(minSec, speech + pad). A cross-fade
  * into a segment finishes exactly at its start, so captions never show over the previous frame.
@@ -28,7 +30,7 @@ export function buildTimeline(
   lines: readonly TimelineLine[],
   options: { transitionSec?: number; minSec?: number; padSec?: number } = {},
 ): Timeline {
-  const transitionSec = options.transitionSec ?? 0.35;
+  const transitionSec = options.transitionSec ?? DEFAULT_TRANSITION_SEC;
   const minSec = options.minSec ?? 2;
   const padSec = options.padSec ?? 0.45;
   let cursor = 0;
@@ -44,6 +46,19 @@ export function buildTimeline(
     return segment;
   });
   return { segments, totalSec: round(cursor), transitionSec };
+}
+
+/**
+ * The window a segment's captions may use. The cross-fade into the next frame runs over the
+ * last `transitionSec` of a segment, so captions stop before it and never sit on the next frame.
+ */
+export function captionWindows<T extends { startSec: number; endSec: number }>(
+  segments: readonly T[],
+  transitionSec = DEFAULT_TRANSITION_SEC,
+): T[] {
+  return segments.map((segment, i) =>
+    i < segments.length - 1 ? { ...segment, endSec: round(segment.endSec - transitionSec) } : segment,
+  );
 }
 
 function round(value: number): number {

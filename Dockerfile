@@ -1,5 +1,5 @@
-# One image for the API and the worker; compose picks the entrypoint.
-FROM node:22-bookworm-slim
+# `app`: one image for the API and the worker; compose picks the entrypoint.
+FROM node:22-bookworm-slim AS app
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
@@ -13,3 +13,11 @@ COPY . .
 RUN pnpm install --offline --frozen-lockfile
 
 ENV NODE_ENV=production
+
+# `web`: the console, built once and served by nginx, which also proxies /api to the API.
+FROM app AS web-build
+RUN pnpm --filter @aca/web build
+
+FROM nginx:1.29-alpine AS web
+COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=web-build /app/apps/web/dist /usr/share/nginx/html

@@ -11,12 +11,11 @@ const PAINS: Record<string, string[]> = {
   electronics: ['Tired of tangled cables?', 'Commute feels too loud?', 'Need better sound on the go?'],
 };
 
-const CTAS = [
-  'Tap the product link',
-  'Find it in the shop tab',
-  'Check the link for sizes',
-  'Tap to see colours',
-];
+const CTAS = ['Tap the product link', 'Find it in the shop tab'];
+/** Size and colour prompts only make sense for apparel. */
+const CATEGORY_CTAS: Record<string, string[]> = {
+  fashion: ['Check the link for sizes', 'Tap to see colours'],
+};
 
 type Angle = { name: string; hook: (b: ScriptBrief, pick: (n: number) => number) => string };
 
@@ -72,12 +71,13 @@ export function writeFakeScript(brief: ScriptBrief): Script {
   }
 
   const hook = truncate(angle.hook(brief, pick), 90);
+  const ctas = [...CTAS, ...(CATEGORY_CTAS[brief.product.category] ?? [])];
   const summary = claims
     .map((claim) => lowerFirst(claim.text))
     .slice(0, 2)
     .join(', ');
   const caption = [
-    `${hook} ${capitalise(summary)}.`,
+    `${/[.!?]$/.test(hook) ? hook : `${hook}.`} ${capitalise(summary)}.`,
     `${brief.brand.name} ${brief.product.title}, ${brief.product.price}.`,
     brief.disclosure ?? '',
   ]
@@ -88,7 +88,7 @@ export function writeFakeScript(brief: ScriptBrief): Script {
     angle: angle.name,
     hook,
     beats,
-    cta: CTAS[pick(CTAS.length)]!,
+    cta: ctas[pick(ctas.length)]!,
     caption,
     hashtags: hashtags(brief).slice(0, brief.maxHashtags),
     claimsUsed: claims.map((claim) => claim.id),

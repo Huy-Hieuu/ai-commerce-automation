@@ -18,7 +18,7 @@ export interface TimedSegment {
 export function buildCues(segments: readonly TimedSegment[], maxWords = 4): Cue[] {
   const cues: Cue[] = [];
   for (const segment of segments) {
-    const words = segment.text.split(/\s+/).filter(Boolean);
+    const words = glueAcronymNumbers(segment.text.split(/\s+/).filter(Boolean));
     if (words.length === 0) continue;
     // Balanced chunks: 5 words at max 4 become 3 + 2, never 4 + 1.
     const count = Math.ceil(words.length / maxWords);
@@ -106,4 +106,16 @@ function timestamp(seconds: number): string {
 
 function round(value: number): number {
   return Math.round(value * 1000) / 1000;
+}
+
+/** Keeps "SPF 50" or "UV 400" together (one cue, one line): a number joins a preceding all-caps acronym. */
+export function glueAcronymNumbers(words: string[]): string[] {
+  const out: string[] = [];
+  for (const word of words) {
+    const previous = out.at(-1);
+    if (previous && /^[A-Z]{2,}$/.test(previous) && /^\d/.test(word))
+      out[out.length - 1] = `${previous} ${word}`;
+    else out.push(word);
+  }
+  return out;
 }

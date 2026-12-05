@@ -76,6 +76,27 @@ describe('fake providers', () => {
     expect(hooks.size).toBeGreaterThan(1);
   });
 
+  it('keeps apparel prompts off other categories and punctuates the hook in captions', async () => {
+    const beauty = {
+      ...brief,
+      product: { ...brief.product, title: 'Daily Mineral Sunscreen SPF 50', category: 'beauty' },
+    };
+    for (const templateId of ['spotlight', 'three-reasons', 'ugc-captions']) {
+      for (let variant = 0; variant < 8; variant++) {
+        const { value } = await providers.llm.generateJson({
+          task: 'script',
+          system: '',
+          prompt: '',
+          schema: ScriptSchema,
+          input: { ...beauty, templateId, variant },
+        });
+        expect(value.cta).not.toMatch(/sizes|colours/);
+        expect(value.caption.startsWith(value.hook)).toBe(true);
+        expect(value.caption.slice(value.hook.length)).toMatch(/^[.!?]? [A-Z]/);
+      }
+    }
+  });
+
   it('reports usage for cost tracking', async () => {
     const tts = await providers.tts.synthesize('Breathable European linen', {});
     expect(wavDurationSec(tts.audio)).toBeCloseTo(tts.durationSec, 2);
