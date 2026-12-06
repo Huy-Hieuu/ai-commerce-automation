@@ -27,11 +27,7 @@
 </p>
 
 <p align="center">
-  <img alt="Three 9:16 product videos playing side by side, one per template" src="docs/images/demo.gif" width="640">
-</p>
-
-<p align="center">
-  <sub>Three of the nine videos from one batch, rendered by the real pipeline with the offline <code>fake</code> providers. No hand editing.</sub>
+  <img alt="Content engine: product feed in, reviewed short videos out. Five frames from rendered videos, the eight pipeline stages, and the headline numbers from the demo data" src="docs/images/showcase/cover.png">
 </p>
 
 ## What it does
@@ -41,6 +37,113 @@
 - **Refuses what it cannot back up.** Claims must come from the product sheet, prices must match, media must be licensed for the channel, and the `#ad` disclosure must be present before anything renders.
 - **Publishes through adapters.** File export writes a ready-to-post package today. TikTok Shop and Instagram Reels are sandbox adapters that validate and never post.
 - **Knows what each video cost and earned.** Every model call, render second, and review second lands in a cost ledger, which rolls up into margin by product, template, campaign, and brand.
+
+## A look around
+
+Every image is the real console on the demo data, captured from the stack that `docker compose up` starts.
+The design system behind it is written down in [DESIGN.md](DESIGN.md).
+Captions for each image are in [docs/showcase.md](docs/showcase.md).
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><a href="docs/images/showcase/board.png"><img alt="The production board with a batch in flight: one lane per pipeline stage, with p95 times and retry rates" src="docs/images/showcase/board.png"></a><br><sub><b>Production board.</b> One lane per stage, with live p95 times and retry rates.</sub></td>
+    <td width="50%" valign="top"><a href="docs/images/showcase/batch.png"><img alt="The batch builder: products, variants, templates, and a cost estimate before anything runs" src="docs/images/showcase/batch.png"></a><br><sub><b>Batch builder.</b> Products, variants, templates, and the cost before anything runs.</sub></td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="docs/images/showcase/review.png"><img alt="The review workstation: queue, video player, and the evidence panel with approve, reject, and edit" src="docs/images/showcase/review.png"></a><br><sub><b>Human review.</b> Riskiest first, one key to approve, reject, or edit.</sub></td>
+    <td valign="top"><a href="docs/images/showcase/compliance.png"><img alt="The checks tab of a video in review: compliance and QC results next to the player" src="docs/images/showcase/compliance.png"></a><br><sub><b>Compliance and QC.</b> Claims, prices, disclosure, and the rendered file, checked by machine first.</sub></td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="docs/images/showcase/licences.png"><img alt="The media library: every file with its licence and the channels it is cleared for" src="docs/images/showcase/licences.png"></a><br><sub><b>Licensed media.</b> Every file carries its licence and the channels it is cleared for.</sub></td>
+    <td valign="top"><a href="docs/images/showcase/publishing.png"><img alt="The publishing page: channel adapters with their rules, and approved videos ready to send" src="docs/images/showcase/publishing.png"></a><br><sub><b>Publishing.</b> File export is live. TikTok Shop and Instagram Reels validate in sandbox.</sub></td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="docs/images/showcase/analytics.png"><img alt="The analytics page: cost per approved video, settled commission, profit, and videos reviewed per day" src="docs/images/showcase/analytics.png"></a><br><sub><b>Unit economics.</b> What each approved video costs and earns.</sub></td>
+    <td valign="top"><a href="docs/images/showcase/capacity.png"><img alt="The capacity planner at 1,000 approved videos a day: machines, people, and money" src="docs/images/showcase/capacity.png"></a><br><sub><b>Capacity planner.</b> Machines, reviewers, and cost for any daily target.</sub></td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="docs/images/showcase/automation.png"><img alt="The Review notifications workflow in n8n after a successful run" src="docs/images/showcase/automation.png"></a><br><sub><b>Automation.</b> Signed webhooks out, n8n workflows in.</sub></td>
+    <td valign="top"><a href="docs/images/showcase/themes.png"><img alt="The review page split on the diagonal between the light and dark themes" src="docs/images/showcase/themes.png"></a><br><sub><b>Light and dark.</b> Two themes from one token file.</sub></td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="docs/images/showcase/mobile.png"><img alt="The board, review, and analytics pages on three phones in the dark theme" src="docs/images/showcase/mobile.png"></a><br><sub><b>On a phone.</b> A tab bar, swipeable lanes, and the full review workstation.</sub></td>
+    <td valign="top"><a href="docs/images/showcase/mobile-light.png"><img alt="The batch builder, publishing, and capacity pages on three phones in the light theme" src="docs/images/showcase/mobile-light.png"></a><br><sub><b>Every page at 390px.</b> Build a batch, check the channels, plan capacity.</sub></td>
+  </tr>
+</table>
+
+## Architecture
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#f3f4f6', 'primaryTextColor': '#14181f', 'primaryBorderColor': '#5b6472', 'lineColor': '#5b6472', 'clusterBkg': '#ffffff', 'clusterBorder': '#c9ced6', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
+flowchart LR
+  subgraph Clients
+    U[Operator console<br/>React + Vite]
+    N[n8n, scripts, any HTTP tool]
+  end
+  U & N --> API[REST API<br/>Fastify + zod]
+  API --> PG[(Postgres<br/>system of record)]
+  API --> RQ[(Redis<br/>BullMQ queues)]
+  RQ --> W[Workers<br/>one queue per stage]
+  W --> PG
+  W --> S3[(S3-compatible store<br/>media and renders)]
+  W --> MP[Model providers<br/>fake · openai · compatible]
+  W --> CH[Channel adapters]
+  W -.->|webhooks| N
+```
+
+| Piece | Choice | Why |
+| --- | --- | --- |
+| Language | TypeScript, pnpm monorepo | One type system from API schema to worker. [ADR 001](docs/adr/001-typescript-monorepo.md) |
+| State | Postgres + Drizzle | Items, runs, costs, reviews, and audit in one transactional store. [ADR 002](docs/adr/002-postgres-system-of-record.md) |
+| Jobs | BullMQ on Redis | Per-stage queues scale and fail independently. [ADR 003](docs/adr/003-bullmq-stage-queues.md) |
+| Render | SVG + FFmpeg | Deterministic, cheap, and runs on any CPU box. [ADR 005](docs/adr/005-ffmpeg-svg-renderer.md) |
+| Storage | Any S3 API | SeaweedFS locally, managed object storage in production. |
+
+The state machine, data model, and the scaling path from 100 to 10,000 approved videos a day are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Quick start
+
+You need Docker.
+No API keys: the default providers run offline and cost nothing.
+
+```bash
+git clone https://github.com/Huy-Hieuu/ai-commerce-automation.git
+cd ai-commerce-automation
+docker compose up -d --build --wait
+```
+
+The first build takes a few minutes.
+Then open the console at [localhost:8080](http://localhost:8080).
+The API is on [localhost:3000/api](http://localhost:3000/api/health), with interactive docs at [localhost:3000/docs](http://localhost:3000/docs).
+n8n, with the [example workflows](#automation-with-n8n), is on [localhost:5678](http://localhost:5678).
+The database starts with three demo brands, twelve products, and three weeks of history.
+
+In the console, open **New batch**, pick products, and choose **Make videos**.
+The batch then moves across the production board.
+Each lane is one pipeline stage, with its p95 time and the share of attempts that needed a retry.
+
+Finished videos wait in **Review**, riskiest first, with the player, the script, every check, and the media licences side by side.
+Approve with A, reject with R, or edit the script with E, which re-runs the checks and the render.
+Approved videos go out from **Publishing**.
+
+<p align="center">
+  <img alt="Swagger UI for the content engine API" src="docs/images/api-docs.png" width="760">
+</p>
+
+Everything the console does goes through the API, so a script can do it too.
+Turn five products into twenty videos (needs `jq`):
+
+```bash
+API=http://localhost:3000/api
+CHANNEL=$(curl -s $API/channels | jq -r '.[] | select(.kind=="tiktok_shop") | .id')
+PRODUCTS=$(curl -s $API/products | jq -c '[.[:5][].id]')
+curl -s -X POST $API/batches -H 'content-type: application/json' \
+  -d "{\"productIds\":$PRODUCTS,\"channelId\":\"$CHANNEL\"}" | jq '{batch: .batch.id, itemCount}'
+```
+
+Follow the batch with `curl -s $API/batches | jq '.[0].progress'`.
+Each item stops in `review` with a video you can stream from `GET /api/files/<videoKey>`.
+To use real models, set the provider variables from [.env.example](.env.example), for example `LLM_PROVIDER=openai` and `OPENAI_API_KEY`.
 
 ## How a video is made
 
@@ -82,6 +185,14 @@ One state machine owns each item, and every state change writes an audit row in 
 ## What comes out
 
 <p align="center">
+  <img alt="Three 9:16 product videos playing side by side, one per template" src="docs/images/demo.gif" width="640">
+</p>
+
+<p align="center">
+  <sub>Three of the nine videos from one batch, rendered by the real pipeline with the offline <code>fake</code> providers. No hand editing.</sub>
+</p>
+
+<p align="center">
   <img alt="Six frames from rendered videos across three templates and three demo brands" src="docs/images/frames.jpg">
 </p>
 
@@ -100,71 +211,15 @@ An approved video exported through the file adapter is a folder that any CMS or 
   </tr>
 </table>
 
-## Quick start
-
-You need Docker.
-No API keys: the default providers run offline and cost nothing.
-
-```bash
-git clone https://github.com/Huy-Hieuu/ai-commerce-automation.git
-cd ai-commerce-automation
-docker compose up -d --build --wait
-```
-
-The first build takes a few minutes.
-Then open the console at [localhost:8080](http://localhost:8080).
-The API is on [localhost:3000/api](http://localhost:3000/api/health), with interactive docs at [localhost:3000/docs](http://localhost:3000/docs).
-n8n, with the [example workflows](#automation-with-n8n), is on [localhost:5678](http://localhost:5678).
-The database starts with three demo brands, twelve products, and three weeks of history.
-
-In the console, pick products, choose **Make videos**, and watch the batch move across the production board.
-Each lane is one pipeline stage, with its p95 time and the share of attempts that needed a retry.
-Here a 20-video batch is still in render and captions while earlier videos wait for review or are already published:
-
-<p align="center">
-  <img alt="The production board in the console: one lane per pipeline stage, with a batch in render and captions and videos waiting for review" src="docs/images/batch-run.png">
-</p>
-
-Finished videos wait in **Review**, riskiest first, with the player, the script, every check, and the media licences side by side.
-Approve with A, reject with R, or edit the script with E, which re-runs the checks and the render.
-Approved videos go out from **Publishing**.
-
-<p align="center">
-  <img alt="Swagger UI for the content engine API" src="docs/images/api-docs.png" width="760">
-</p>
-
-Everything the console does goes through the API, so a script can do it too.
-Turn five products into twenty videos (needs `jq`):
-
-```bash
-API=http://localhost:3000/api
-CHANNEL=$(curl -s $API/channels | jq -r '.[] | select(.kind=="tiktok_shop") | .id')
-PRODUCTS=$(curl -s $API/products | jq -c '[.[:5][].id]')
-curl -s -X POST $API/batches -H 'content-type: application/json' \
-  -d "{\"productIds\":$PRODUCTS,\"channelId\":\"$CHANNEL\"}" | jq '{batch: .batch.id, itemCount}'
-```
-
-Follow the batch with `curl -s $API/batches | jq '.[0].progress'`.
-Each item stops in `review` with a video you can stream from `GET /api/files/<videoKey>`.
-To use real models, set the provider variables from [.env.example](.env.example), for example `LLM_PROVIDER=openai` and `OPENAI_API_KEY`.
-
 ## Cost, margin, and capacity
 
 **Analytics** shows what each approved video costs, what it earns once commission settles, and where the pipeline loses time.
 It covers videos reviewed per day, the funnel from views to orders, cost by kind, retries and p95 per stage, and profit by product, template, campaign, or brand.
 
-<p align="center">
-  <img alt="The analytics page: cost per approved video, settled commission, profit, a stacked chart of approved and rejected videos per day, the views-to-orders funnel, and cost by kind" src="docs/images/analytics.png">
-</p>
-
 **Capacity** answers "what does 1,000 approved videos a day take?" from the same price book the cost ledger uses.
 Drag the slider from 100 to 10,000 a day to see render nodes, worker replicas, reviewers, and cost per approved video at each tier.
 At 1,000 a day it plans 2 render nodes and 3 reviewers, at about $0.13 per approved video.
 Human review is more than half of that, which is why the review policy, not the model bill, is the main lever.
-
-<p align="center">
-  <img alt="The capacity planner at 1,000 approved videos a day: 2 render nodes, 3 reviewers, $0.130 per approved video, with the cost broken down by kind" src="docs/images/capacity.png">
-</p>
 
 Prices in the demo are estimates from a configurable price book, and sandbox metrics are synthetic.
 The formulas and a worked example are in [docs/COSTS.md](docs/COSTS.md).
@@ -185,36 +240,6 @@ Both pages read the API (`GET /api/analytics/*`, `GET /api/capacity/plan`), so t
 n8n is a client of the public API and the outbound webhooks, never part of the pipeline, so a down n8n never blocks production ([ADR 008](docs/adr/008-api-first-n8n-optional.md)).
 Set `NOTIFY_WEBHOOK_URL` to a chat incoming webhook to receive the messages.
 Payloads and a `curl` to try it are in [n8n/README.md](n8n/README.md).
-
-## Architecture
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#f3f4f6', 'primaryTextColor': '#14181f', 'primaryBorderColor': '#5b6472', 'lineColor': '#5b6472', 'clusterBkg': '#ffffff', 'clusterBorder': '#c9ced6', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
-flowchart LR
-  subgraph Clients
-    U[Operator or script]
-    N[n8n or any HTTP tool]
-  end
-  U & N --> API[REST API<br/>Fastify + zod]
-  API --> PG[(Postgres<br/>system of record)]
-  API --> RQ[(Redis<br/>BullMQ queues)]
-  RQ --> W[Workers<br/>one queue per stage]
-  W --> PG
-  W --> S3[(S3-compatible store<br/>media and renders)]
-  W --> MP[Model providers<br/>fake · openai · compatible]
-  W --> CH[Channel adapters]
-  W -.->|webhooks| N
-```
-
-| Piece | Choice | Why |
-| --- | --- | --- |
-| Language | TypeScript, pnpm monorepo | One type system from API schema to worker. [ADR 001](docs/adr/001-typescript-monorepo.md) |
-| State | Postgres + Drizzle | Items, runs, costs, reviews, and audit in one transactional store. [ADR 002](docs/adr/002-postgres-system-of-record.md) |
-| Jobs | BullMQ on Redis | Per-stage queues scale and fail independently. [ADR 003](docs/adr/003-bullmq-stage-queues.md) |
-| Render | SVG + FFmpeg | Deterministic, cheap, and runs on any CPU box. [ADR 005](docs/adr/005-ffmpeg-svg-renderer.md) |
-| Storage | Any S3 API | SeaweedFS locally, managed object storage in production. |
-
-The state machine, data model, and the scaling path from 100 to 10,000 approved videos a day are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Repository layout
 
@@ -257,8 +282,13 @@ pnpm e2e                                 # demo flow against the running stack
 The end-to-end test makes 20 videos by default.
 CI runs it on a 2 x 2 batch with `E2E_PRODUCTS=2 E2E_VARIANTS=2`.
 
+The showcase images are composed by a dev-only page, [localhost:5173/showcase.html](http://localhost:5173/showcase.html), around the live console.
+How to regenerate them is in [docs/showcase.md](docs/showcase.md).
+
 ## Docs
 
+- [Design](DESIGN.md): the console's design system, with colours, type, components, and rules for light and dark.
+- [Showcase](docs/showcase.md): every showcase image with a one-line caption.
 - [Plan](docs/PLAN.md): phases and what each one demos.
 - [Architecture](docs/ARCHITECTURE.md): context, containers, pipeline, state machine, data model, scaling path.
 - [Operations](docs/OPERATIONS.md): SLOs, failure handling, approval policy, compliance, runbooks.
@@ -270,6 +300,7 @@ CI runs it on a 2 x 2 batch with `E2E_PRODUCTS=2 E2E_VARIANTS=2`.
 - [x] Web console: live pipeline board, batch creator, review queue with player, asset library, publishing.
 - [x] n8n workflows: new product to batch, review notifications, daily report.
 - [x] Analytics and capacity pages in the console.
+- [x] A written design system, light and dark themes, and a console that works at 390px.
 - [ ] Real channel adapters behind the same interface once partner API access is in place.
 
 ## Contributing

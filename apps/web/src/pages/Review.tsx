@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { post } from '../api.ts';
-import { Empty, ErrorNote, Frame, PageHead, Risk } from '../components.tsx';
+import { Empty, ErrorNote, Failure, Frame, PageHead, Risk, Skeleton, Skeletons } from '../components.tsx';
+import { Icon } from '../icons.tsx';
 import { useItem, useItems, useTemplateName } from '../queries.ts';
 import { ItemPanel, Player, reviewerName } from './ItemPanel.tsx';
 
@@ -49,13 +50,23 @@ export function Review() {
       return copy;
     });
 
+  if (queue.isError && !queue.data) {
+    return (
+      <div className="page">
+        <PageHead eyebrow="Human review" title="Review" />
+        <Failure title="The review queue did not load" error={queue.error} onRetry={() => queue.refetch()} />
+      </div>
+    );
+  }
+
   if (queue.isSuccess && items.length === 0) {
     return (
       <div className="page">
-        <PageHead title="Review" />
-        <Empty title="The queue is clear">
+        <PageHead eyebrow="Human review" title="Review" />
+        <Empty title="The queue is clear" icon="check">
           <p>New videos land here after auto QC. Start a batch to fill it.</p>
           <Link className="button primary" to="/batches/new">
+            <Icon name="plus" size={16} />
             New batch
           </Link>
         </Empty>
@@ -66,8 +77,18 @@ export function Review() {
   return (
     <div className="page page-wide review">
       <PageHead
+        eyebrow="Human review"
         title="Review"
-        lede={`${items.length} waiting, riskiest first. A approves, R rejects, E edits.`}
+        lede={
+          queue.isPending ? (
+            'Loading the queue.'
+          ) : (
+            <>
+              {items.length} waiting, riskiest first. <kbd>A</kbd> approves, <kbd>R</kbd> rejects,{' '}
+              <kbd>E</kbd> edits.
+            </>
+          )
+        }
       >
         {selected.size > 0 ? (
           <button
@@ -76,6 +97,7 @@ export function Review() {
             disabled={bulk.isPending}
             onClick={() => bulk.mutate([...selected])}
           >
+            <Icon name="check" size={16} />
             Approve {selected.size} selected
           </button>
         ) : null}
@@ -83,6 +105,20 @@ export function Review() {
       <ErrorNote error={bulk.error} />
       <div className="review-grid">
         <ol className="queue" aria-label="Review queue">
+          {queue.isPending ? (
+            <Skeletons count={7}>
+              {(i) => (
+                <li key={i} className="queue-loading">
+                  <Skeleton width={16} height={16} radius={4} />
+                  <Skeleton width={40} height={71} radius={5} />
+                  <div>
+                    <Skeleton width="90%" />
+                    <Skeleton width="60%" height={11} />
+                  </div>
+                </li>
+              )}
+            </Skeletons>
+          ) : null}
           {items.map((item) => (
             <li key={item.id} aria-current={item.id === currentId || undefined}>
               <input
@@ -96,7 +132,7 @@ export function Review() {
                 <div>
                   <strong>{item.hook ?? item.product.title}</strong>
                   <span>
-                    {item.product.title}, {templateName(item.templateId)}
+                    {item.product.title} · {templateName(item.templateId)}
                   </span>
                   <Risk value={item.risk} />
                 </div>
@@ -105,12 +141,17 @@ export function Review() {
           ))}
         </ol>
         <div className="stage">
-          {current.data ? <Player item={current.data} /> : <div className="player player-empty" />}
+          {current.data ? <Player item={current.data} /> : <Skeleton className="player" />}
         </div>
         {current.data ? (
           <ItemPanel key={current.data.id} item={current.data} onDone={next} />
         ) : (
-          <div className="panel" />
+          <div className="panel item-panel">
+            <Skeleton width="40%" height={11} />
+            <Skeleton width="70%" height={26} />
+            <Skeleton width="100%" height={62} radius={10} />
+            <Skeleton width="100%" height={220} radius={10} />
+          </div>
         )}
       </div>
     </div>

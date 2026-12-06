@@ -64,6 +64,15 @@ export const useBatch = (id: string | null) =>
     refetchInterval: LIVE,
   });
 
+/** The rail shows whether the API answers, so a dead backend never looks like an empty pipeline. */
+export const useHealth = () =>
+  useQuery({
+    queryKey: ['health'],
+    queryFn: () => api<{ status: string }>('/health'),
+    refetchInterval: 10_000,
+    retry: 0,
+  });
+
 export const useSummary = () =>
   useQuery({
     queryKey: ['summary'],

@@ -33,6 +33,7 @@ export function Capacity() {
   return (
     <div className="page page-wide capacity">
       <PageHead
+        eyebrow="Measure"
         title="Capacity planner"
         lede="What a daily target of approved videos takes in machines, people, and money. Same price book as the cost ledger. Every number here is an estimate."
       />

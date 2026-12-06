@@ -117,3 +117,15 @@ export const compact = (value: number) =>
   new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
 
 export const plural = (n: number, word: string) => `${count(n)} ${n === 1 ? word : `${word}s`}`;
+
+/** API messages name channels by id ("tiktok_shop"); show the names people know. */
+export const readable = (text: string) =>
+  Object.entries(CHANNEL_LABEL).reduce((out, [kind, label]) => out.replaceAll(kind, label), text);
+
+/** Seconds as a player timecode: 0:07, 1:12. */
+export function timecode(sec: number): string {
+  const whole = Math.max(0, Math.floor(sec));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+
+export const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;

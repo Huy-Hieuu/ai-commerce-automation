@@ -1,0 +1,133 @@
+/*
+ * Cutting Room: the design language of the console. The full spec is DESIGN.md at the repo root.
+ *
+ * Three rules hold everything together:
+ * 1. Colour means stage. Each production stage owns one signal colour and keeps it everywhere.
+ * 2. Actions are monochrome. The primary action is an ink pill, never a hue.
+ * 3. Frames are the heroes. Rendered video is the brightest thing on any screen.
+ */
+
+:root {
+  --canvas: #f3f1ec;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --sunken: #eae7e0;
+  --ink: #14161b;
+  --ink-2: #3b4049;
+  --muted: #666a73;
+  --faint: #9c9fa6;
+  --line: #e2ded6;
+  --line-strong: #cbc5ba;
+  --action: #14161b;
+  --on-action: #ffffff;
+  --focus: #2f5bea;
+  --ok: #1d8348;
+  --warn: #a2660a;
+  --danger: #c2372b;
+
+  --t-script: #b8930a;
+  --t-source: #0f8a9c;
+  --t-compliance: #1d8348;
+  --t-render: #a23a91;
+  --t-caption: #cf4a35;
+  --t-qc: #3552c9;
+  --t-review: #14161b;
+  --t-done: #6f7480;
+  --t-fail: #c2372b;
+  --t-muted: #8d9199;
+
+  --glow-warm: rgb(232 141 58 / 13%);
+  --glow-cool: rgb(53 82 201 / 9%);
+  --scrim: rgb(20 22 27 / 42%);
+
+  --shadow-1: 0 1px 2px rgb(20 22 27 / 5%);
+  --shadow-2: 0 1px 2px rgb(20 22 27 / 5%), 0 10px 28px rgb(20 22 27 / 7%);
+  --shadow-3: 0 2px 6px rgb(20 22 27 / 6%), 0 28px 70px rgb(20 22 27 / 16%);
+
+  --r-xs: 4px;
+  --r-sm: 7px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --r-full: 999px;
+
+  --font: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --rail: 232px;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --canvas: #0a0c10;
+  --surface: #12151b;
+  --raised: #191d25;
+  --sunken: #0e1015;
+  --ink: #f1f3f6;
+  --ink-2: #c3c8d1;
+  --muted: #8b93a1;
+  --faint: #5f6673;
+  --line: #222732;
+  --line-strong: #353c4a;
+  --action: #f1f3f6;
+  --on-action: #0a0c10;
+  --focus: #8db0ff;
+  --ok: #4cc38a;
+  --warn: #e5b93c;
+  --danger: #f06a5d;
+
+  --t-script: #e8c547;
+  --t-source: #44c7db;
+  --t-compliance: #4cc38a;
+  --t-render: #d877c8;
+  --t-caption: #f0775f;
+  --t-qc: #7c93f5;
+  --t-review: #f1f3f6;
+  --t-done: #8b93a1;
+  --t-fail: #f06a5d;
+  --t-muted: #6c7482;
+
+  --glow-warm: rgb(232 141 58 / 14%);
+  --glow-cool: rgb(72 118 255 / 16%);
+  --scrim: rgb(0 0 0 / 62%);
+
+  --shadow-1: 0 1px 0 rgb(255 255 255 / 4%) inset;
+  --shadow-2: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 12px 32px rgb(0 0 0 / 35%);
+  --shadow-3: 0 1px 0 rgb(255 255 255 / 5%) inset, 0 30px 80px rgb(0 0 0 / 60%);
+  color-scheme: dark;
+}
+
+[data-tone="script"] {
+  --tone: var(--t-script);
+}
+[data-tone="source"] {
+  --tone: var(--t-source);
+}
+[data-tone="compliance"] {
+  --tone: var(--t-compliance);
+}
+[data-tone="render"] {
+  --tone: var(--t-render);
+}
+[data-tone="caption"] {
+  --tone: var(--t-caption);
+}
+[data-tone="qc"] {
+  --tone: var(--t-qc);
+}
+[data-tone="review"] {
+  --tone: var(--t-review);
+}
+[data-tone="done"] {
+  --tone: var(--t-done);
+}
+[data-tone="ok"] {
+  --tone: var(--ok);
+}
+[data-tone="fail"] {
+  --tone: var(--t-fail);
+}
+[data-tone="muted"] {
+  --tone: var(--t-muted);
+}
