@@ -11,7 +11,7 @@ export interface BarRow {
   value: number;
   /** Formatted value shown at the end of the row. */
   display: string;
-  /** Stage tone (see styles.css), so a stage keeps its colour everywhere. */
+  /** Stage tone (see styles/tokens.css), so a stage keeps its colour everywhere. */
   tone?: string;
   detail?: string;
 }
@@ -108,4 +108,31 @@ export function niceCeiling(value: number): number {
   const power = 10 ** Math.floor(Math.log10(value));
   for (const step of [1, 2, 5, 10]) if (value <= step * power) return step * power;
   return 10 * power;
+}
+
+/** A trend line with no axes, for the corner of a stat tile. The tile's number carries the value. */
+export function Spark({ values, label }: { values: number[]; label: string }) {
+  if (values.length < 2) return null;
+  const width = 120;
+  const height = 32;
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const span = max - min || 1;
+  const points = values.map((v, i) => {
+    const x = (i / (values.length - 1)) * width;
+    const y = height - 3 - ((v - min) / span) * (height - 6);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  return (
+    <svg
+      className="spark"
+      viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={label}
+    >
+      <polygon className="spark-area" points={`0,${height} ${points.join(' ')} ${width},${height}`} />
+      <polyline className="spark-line" points={points.join(' ')} />
+    </svg>
+  );
 }

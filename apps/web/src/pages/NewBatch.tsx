@@ -1,14 +1,15 @@
 import { unitCost } from '@aca/core';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { fileUrl, post } from '../api.ts';
-import { ErrorNote, PageHead } from '../components.tsx';
-import { CHANNEL_LABEL, money, plural, price } from '../format.ts';
+import { ErrorNote, Failure, PageHead, Skeleton, Skeletons } from '../components.tsx';
+import { CHANNEL_LABEL, count, money, plural, price } from '../format.ts';
+import { Icon } from '../icons.tsx';
 import { useCampaigns, useChannels, useProducts, useTemplates } from '../queries.ts';
 
-/** Estimated machine cost of one video from the shared price book (review time is priced separately). */
-const PER_VIDEO = unitCost().generationUsd;
+/** Estimated cost of one video from the shared price book: machines first, then a reviewer's time. */
+const UNIT = unitCost();
 
 export function NewBatch() {
   const [params] = useSearchParams();
@@ -52,10 +53,26 @@ export function NewBatch() {
 
   const toggle = <T,>(list: T[], value: T) =>
     list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+  const allIds = products.data?.map((p) => p.id) ?? [];
+  const allPicked = allIds.length > 0 && productIds.length === allIds.length;
+
+  if (products.isError && !products.data) {
+    return (
+      <div className="page">
+        <PageHead eyebrow="Produce" title="New batch" />
+        <Failure
+          title="The catalogue did not load"
+          error={products.error}
+          onRetry={() => products.refetch()}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="page page-wide">
       <PageHead
+        eyebrow="Produce"
         title="New batch"
         lede="Every selected product gets one video per variant. Templates rotate across variants."
       />
@@ -66,11 +83,31 @@ export function NewBatch() {
           create.mutate();
         }}
       >
-        <fieldset className="pick-products">
+        <fieldset className="panel pick-products">
           <legend>
-            Products <span className="muted">{productIds.length} selected</span>
+            <span className="step">1</span>
+            Products
+            <button
+              type="button"
+              className="link"
+              onClick={() => setProductIds(allPicked ? [] : allIds)}
+              disabled={allIds.length === 0}
+            >
+              {allPicked ? 'Clear' : 'Select all'}
+            </button>
           </legend>
           <ul>
+            {products.isPending ? (
+              <Skeletons count={8}>
+                {(i) => (
+                  <li key={i} className="pick-loading">
+                    <Skeleton width={16} height={16} radius={4} />
+                    <Skeleton width={40} height={40} radius={7} />
+                    <Skeleton width="60%" />
+                  </li>
+                )}
+              </Skeletons>
+            ) : null}
             {products.data?.map((p) => (
               <li key={p.id}>
                 <label>
@@ -87,18 +124,26 @@ export function NewBatch() {
                   <span>
                     <strong>{p.title}</strong>
                     <small>
-                      {p.brand.name}, {price(p.priceCents)}
+                      {p.brand.name} · {price(p.priceCents)}
                     </small>
                   </span>
                 </label>
               </li>
             ))}
           </ul>
+          {products.isSuccess && products.data.length === 0 ? (
+            <p className="muted">
+              The catalogue is empty. <Link to="/products">Import products</Link> first.
+            </p>
+          ) : null}
         </fieldset>
 
-        <div className="batch-settings">
+        <div className="panel batch-settings">
           <fieldset>
-            <legend>Variants per product</legend>
+            <legend>
+              <span className="step">2</span>
+              Variants per product
+            </legend>
             <div className="variant-picker">
               <input
                 type="range"
@@ -113,7 +158,10 @@ export function NewBatch() {
           </fieldset>
 
           <fieldset>
-            <legend>Templates</legend>
+            <legend>
+              <span className="step">3</span>
+              Templates
+            </legend>
             <div className="option-cards">
               {templates.data?.map((t) => (
                 <label key={t.id} className="option-card">
@@ -125,6 +173,7 @@ export function NewBatch() {
                   <span>
                     <strong>{t.name}</strong>
                     <small>{t.description}</small>
+                    <em>{t.tone}</em>
                   </span>
                 </label>
               ))}
@@ -132,7 +181,10 @@ export function NewBatch() {
           </fieldset>
 
           <fieldset>
-            <legend>Channel</legend>
+            <legend>
+              <span className="step">4</span>
+              Channel
+            </legend>
             <div className="option-cards">
               {channels.data?.map((c) => (
                 <label key={c.id} className="option-card">
@@ -146,9 +198,10 @@ export function NewBatch() {
                     <strong>{CHANNEL_LABEL[c.kind] ?? c.name}</strong>
                     <small>
                       {c.sandbox
-                        ? 'Sandbox: checked against channel rules, never posted'
+                        ? 'Checked against channel rules, never posted'
                         : 'Writes a ready-to-post package to storage'}
                     </small>
+                    <em>{c.sandbox ? 'Sandbox' : 'Live'}</em>
                   </span>
                 </label>
               ))}
@@ -177,27 +230,54 @@ export function NewBatch() {
               />
             </label>
           </div>
-
-          <div className="batch-total">
-            <p>
-              <span className="equation">
-                {plural(productIds.length, 'product')} x {plural(variants, 'variant')}
-              </span>
-              <strong>{plural(total, 'video')}</strong>
-            </p>
-            <p className="muted">
-              About {money(total * PER_VIDEO)} in model and render cost before review, at list prices.
-            </p>
-            <ErrorNote error={create.error} />
-            <button
-              type="submit"
-              className="button primary large"
-              disabled={total === 0 || templateIds.length === 0 || !channelId || create.isPending}
-            >
-              {create.isPending ? 'Starting' : `Make ${plural(total, 'video')}`}
-            </button>
-          </div>
         </div>
+
+        <aside className="panel batch-total" aria-label="Batch summary">
+          <p className="eyebrow">This batch</p>
+          <p className="equation">
+            <span>
+              <b>{count(productIds.length)}</b>
+              {productIds.length === 1 ? 'product' : 'products'}
+            </span>
+            <i aria-hidden="true">x</i>
+            <span>
+              <b>{variants}</b>
+              {variants === 1 ? 'variant' : 'variants'}
+            </span>
+          </p>
+          <p className="batch-count">
+            <strong>{count(total)}</strong>
+            {total === 1 ? 'video' : 'videos'}
+          </p>
+          <dl className="ledger">
+            <div>
+              <dt>Models and render</dt>
+              <dd>{money(total * UNIT.generationUsd)}</dd>
+            </div>
+            <div>
+              <dt>Review time</dt>
+              <dd>{money(total * UNIT.reviewUsd)}</dd>
+            </div>
+            <div>
+              <dt>Estimate, at list prices</dt>
+              <dd>{money(total * (UNIT.generationUsd + UNIT.reviewUsd))}</dd>
+            </div>
+          </dl>
+          <ErrorNote error={create.error} />
+          <button
+            type="submit"
+            className="button primary large"
+            disabled={total === 0 || templateIds.length === 0 || !channelId || create.isPending}
+          >
+            {create.isPending ? 'Starting' : `Make ${plural(total, 'video')}`}
+            <Icon name="arrow" size={16} />
+          </button>
+          <p className="muted small">
+            {total === 0
+              ? 'Pick at least one product to start.'
+              : 'Nothing is published until a person approves it.'}
+          </p>
+        </aside>
       </form>
     </div>
   );

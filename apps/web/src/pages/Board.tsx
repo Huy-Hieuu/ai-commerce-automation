@@ -2,12 +2,33 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { type ItemSummary, post } from '../api.ts';
-import { ErrorNote, Frame, PageHead } from '../components.tsx';
-import { ago, count, LANES, money, seconds } from '../format.ts';
+import {
+  BrandLine,
+  ErrorNote,
+  Failure,
+  Frame,
+  PageHead,
+  SignalStrip,
+  Skeleton,
+  Skeletons,
+  Stat,
+} from '../components.tsx';
+import { ago, count, LANES, money, percent, seconds } from '../format.ts';
+import { Icon } from '../icons.tsx';
 import { useBatch, useItems, useProducts, useSummary, useTemplateName } from '../queries.ts';
 
 const ACTIVE = 'script,source,compliance,render,caption,qc,review,approved,scheduled,failed';
 const PUBLISHED_SHOWN = 12;
+/** Stages a machine is working on, as opposed to videos waiting on a person or a time slot. */
+const MACHINE_STAGES = ['script', 'source', 'compliance', 'render', 'caption', 'qc'];
+/** How many placeholder cards each lane shows while the board loads, so it does not look uniform. */
+const LOADING_CARDS = [1, 2, 1, 3, 2, 1, 4, 1, 3];
+
+const LANE_NOTE: Record<string, string> = {
+  review: 'Riskiest first',
+  scheduled: 'Waiting on a slot',
+  published: 'Latest',
+};
 
 export function Board() {
   const [params, setParams] = useSearchParams();
@@ -30,14 +51,22 @@ export function Board() {
       .filter((item) => states.includes(item.state))
       .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
   const failed = byLane(['failed']);
-  const inProduction = (active.data ?? []).filter(
-    (i) => !['review', 'approved', 'scheduled', 'failed'].includes(i.state),
-  ).length;
+  const inProduction = byLane(MACHINE_STAGES).length;
   const waiting = byLane(['review']).length;
+  const s = summary.data;
+  const loading = active.isPending;
+
+  const signals = LANES.filter((lane) => lane.id !== 'published').map((lane) => ({
+    key: lane.id,
+    label: lane.label,
+    tone: lane.tone,
+    value: byLane(lane.states).length,
+  }));
 
   return (
-    <div className="page page-wide">
+    <div className="page page-wide board-page">
       <PageHead
+        eyebrow="Production"
         title="Production board"
         lede={
           batchId && batch.data ? (
@@ -53,83 +82,117 @@ export function Board() {
         }
       >
         <Link className="button primary" to="/batches/new">
+          <Icon name="plus" size={16} />
           New batch
         </Link>
       </PageHead>
 
-      <dl className="stat-strip">
-        <div>
-          <dt>In production</dt>
-          <dd>{count(inProduction)}</dd>
-        </div>
-        <div>
-          <dt>Waiting for review</dt>
-          <dd>{waiting > 0 ? <Link to="/review">{count(waiting)}</Link> : '0'}</dd>
-        </div>
-        <div>
-          <dt>Published, all time</dt>
-          <dd>{count(summary.data?.items.byState.published ?? 0)}</dd>
-        </div>
-        <div>
-          <dt>Cost per approved video</dt>
-          <dd>{money(summary.data?.cost.perApprovedUsd ?? null, 3)}</dd>
-        </div>
-        <div>
-          <dt>Approval rate</dt>
-          <dd>
-            {summary.data?.quality.approvalRate == null
-              ? '-'
-              : `${Math.round(summary.data.quality.approvalRate * 100)}%`}
-          </dd>
-        </div>
+      <dl className="stats">
+        <Stat
+          label="In production"
+          value={count(inProduction)}
+          note={inProduction ? 'on the machines now' : 'machines are idle'}
+          loading={loading}
+        />
+        <Stat
+          label="Waiting for review"
+          value={waiting > 0 ? <Link to="/review">{count(waiting)}</Link> : '0'}
+          note={waiting ? 'a person decides each one' : 'the queue is clear'}
+          loading={loading}
+        />
+        <Stat
+          label="Published, all time"
+          value={count(s?.items.byState.published ?? 0)}
+          note={s ? `of ${count(s.items.total)} videos started` : undefined}
+          loading={summary.isPending}
+        />
+        <Stat
+          label="Cost per approved video"
+          value={money(s?.cost.perApprovedUsd ?? null, 3)}
+          note="models, render and review"
+          loading={summary.isPending}
+        />
+        <Stat
+          label="Approval rate"
+          value={percent(s?.quality.approvalRate)}
+          note="of reviewed videos"
+          loading={summary.isPending}
+        />
       </dl>
 
-      <ErrorNote error={active.error} />
-
-      <div className="board">
-        {LANES.map((lane) => {
-          const laneItems = byLane(lane.states);
-          // Work lanes are first in, first out; the published lane shows the newest first.
-          const shown =
-            lane.id === 'published' ? laneItems.slice(batchId ? 0 : -PUBLISHED_SHOWN).reverse() : laneItems;
-          const stats = health.get(lane.id);
-          return (
-            <section key={lane.id} className="lane" data-tone={lane.tone} aria-label={lane.label}>
-              <header>
-                <h2>{lane.label}</h2>
-                <span className="lane-count">
-                  {lane.id === 'published' && !batchId ? '' : laneItems.length}
-                </span>
-                {stats ? (
-                  <p className="lane-meta">
-                    p95 {seconds(stats.p95Ms)}, {Math.round(stats.failureRate * 100)}% retried
-                  </p>
-                ) : (
-                  <p className="lane-meta">
-                    {lane.id === 'review'
-                      ? 'Riskiest first in the queue'
-                      : lane.id === 'published'
-                        ? 'Latest'
-                        : 'Waiting on a time slot'}
-                  </p>
-                )}
-              </header>
-              <ol>
-                {shown.map((item) => (
-                  <Card
-                    key={item.id}
-                    item={item}
-                    heroKey={heroes.get(item.productId) ?? null}
-                    tone={lane.tone}
-                  />
-                ))}
-                {shown.length === 0 ? <li className="lane-empty">Nothing here</li> : null}
-              </ol>
-            </section>
-          );
-        })}
-        {failed.length > 0 ? <FailedLane items={failed} heroes={heroes} /> : null}
-      </div>
+      {active.isError && !active.data ? (
+        <Failure title="The board did not load" error={active.error} onRetry={() => active.refetch()} />
+      ) : (
+        <>
+          <ErrorNote error={active.error} />
+          <SignalStrip label="Videos per stage" signals={signals} />
+          <div className="board">
+            {LANES.map((lane, laneIndex) => {
+              const laneItems = byLane(lane.states);
+              // Work lanes are first in, first out; the published lane shows the newest first.
+              const shown =
+                lane.id === 'published'
+                  ? laneItems.slice(batchId ? 0 : -PUBLISHED_SHOWN).reverse()
+                  : laneItems;
+              const stats = health.get(lane.id);
+              return (
+                <section
+                  key={lane.id}
+                  className="lane"
+                  data-tone={lane.tone}
+                  data-folded={(!loading && laneItems.length === 0) || undefined}
+                  aria-label={lane.label}
+                >
+                  <header>
+                    <h2>
+                      <i aria-hidden="true" />
+                      {lane.label}
+                    </h2>
+                    <span className="lane-count">
+                      {lane.id === 'published' && !batchId
+                        ? count(s?.items.byState.published ?? laneItems.length)
+                        : loading
+                          ? ''
+                          : laneItems.length}
+                    </span>
+                    <p className="lane-meta">
+                      {stats
+                        ? `p95 ${seconds(stats.p95Ms)} · ${Math.round(stats.failureRate * 100)}% retried`
+                        : LANE_NOTE[lane.id]}
+                    </p>
+                  </header>
+                  <ol>
+                    {loading ? (
+                      <Skeletons count={LOADING_CARDS[laneIndex] ?? 1}>
+                        {(i) => (
+                          <li key={i} className="card card-loading">
+                            <Skeleton width={40} height={71} radius={5} />
+                            <div className="card-body">
+                              <Skeleton width="80%" />
+                              <Skeleton width="55%" height={11} />
+                            </div>
+                          </li>
+                        )}
+                      </Skeletons>
+                    ) : (
+                      shown.map((item) => (
+                        <Card
+                          key={item.id}
+                          item={item}
+                          heroKey={heroes.get(item.productId) ?? null}
+                          tone={lane.tone}
+                        />
+                      ))
+                    )}
+                    {!loading && shown.length === 0 ? <li className="lane-empty">Nothing here</li> : null}
+                  </ol>
+                </section>
+              );
+            })}
+            {failed.length > 0 ? <FailedLane items={failed} heroes={heroes} /> : null}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -138,17 +201,14 @@ function Card({ item, heroKey, tone }: { item: ItemSummary; heroKey: string | nu
   const templateName = useTemplateName();
   const to = item.state === 'review' ? `/review/${item.id}` : `/items/${item.id}`;
   return (
-    <li className="card">
+    <li className="card" data-working={MACHINE_STAGES.includes(item.state) || undefined}>
       <Link to={to}>
         <Frame thumbnailKey={item.thumbnailKey} fallbackKey={heroKey} tone={tone} alt="" />
         <div className="card-body">
           <strong>{item.product.title}</strong>
-          <span className="brand-line">
-            <i style={{ background: item.brand.accentColor }} />
-            {item.brand.name}
-          </span>
+          <BrandLine name={item.brand.name} color={item.brand.accentColor} />
           <span className="card-meta">
-            {templateName(item.templateId)}, {ago(item.updatedAt)}
+            {templateName(item.templateId)} · {ago(item.updatedAt)}
           </span>
         </div>
       </Link>
@@ -165,10 +225,14 @@ function FailedLane({ items, heroes }: { items: ItemSummary[]; heroes: Map<strin
   return (
     <section className="lane" data-tone="fail" aria-label="Failed">
       <header>
-        <h2>Failed</h2>
+        <h2>
+          <i aria-hidden="true" />
+          Failed
+        </h2>
         <span className="lane-count">{items.length}</span>
-        <p className="lane-meta">Out of retries, kept in the dead-letter table</p>
+        <p className="lane-meta">Out of retries</p>
       </header>
+      <ErrorNote error={retry.error} />
       <ol>
         {items.map((item) => (
           <li key={item.id} className="card card-failed">
@@ -190,6 +254,7 @@ function FailedLane({ items, heroes }: { items: ItemSummary[]; heroes: Map<strin
               disabled={retry.isPending}
               onClick={() => retry.mutate(item.id)}
             >
+              <Icon name="retry" size={14} />
               Retry
             </button>
           </li>

@@ -1,4 +1,6 @@
-import type { ItemState, Report, Script } from '@aca/core';
+import type { ChannelKind, ChannelRules, ItemState, Licence, Report, Script } from '@aca/core';
+
+export type { Licence };
 
 /** Thin fetch wrapper. The API is same-origin: Vite proxies /api in dev, nginx in Docker. */
 export class ApiError extends Error {
@@ -56,9 +58,11 @@ export interface Product {
 
 export interface Channel {
   id: string;
-  kind: 'tiktok_shop' | 'instagram_reels' | 'file_export';
+  kind: ChannelKind;
   name: string;
   sandbox: boolean;
+  /** What the channel accepts. Compliance and QC check every video against these. */
+  rules: ChannelRules;
 }
 
 export interface Template {
@@ -144,15 +148,6 @@ export interface Publication {
   error: string | null;
 }
 
-export interface Licence {
-  type: string;
-  holder: string;
-  reference?: string;
-  channels: string[];
-  expiresAt?: string;
-  commercialUse: boolean;
-}
-
 export interface MediaAsset {
   id: string;
   kind: 'image' | 'audio' | 'video';
@@ -172,6 +167,14 @@ export interface LibraryAsset extends MediaAsset {
   licenceStatus: Record<string, string[]>;
 }
 
+/** One spoken part of the video: the hook, a beat, or the call to action. */
+export interface Segment {
+  kind: 'hook' | 'beat' | 'cta';
+  text: string;
+  startSec: number;
+  endSec: number;
+}
+
 export interface ItemDetail extends ItemBase {
   script: Script | null;
   scriptEdited: boolean;
@@ -182,6 +185,7 @@ export interface ItemDetail extends ItemBase {
     thumbnailKey?: string;
     captionsKey?: string;
     cues?: { startSec: number; endSec: number; text: string }[];
+    segments?: Segment[];
     bytes?: number;
   };
   product: Product;

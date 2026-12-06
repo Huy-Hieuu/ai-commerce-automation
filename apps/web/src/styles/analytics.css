@@ -1,0 +1,569 @@
+/* Analytics and the capacity planner: charts drawn in CSS and SVG, no chart library. */
+
+:root {
+  --c-approved: var(--ok);
+  --c-rejected: color-mix(in srgb, var(--ink) 24%, transparent);
+}
+
+.analytics-grid,
+.capacity-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.capacity-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.span-2 {
+  grid-column: span 2;
+}
+
+.span-3 {
+  grid-column: span 3;
+}
+
+/* Horizontal bars */
+
+.bar-list {
+  display: grid;
+  gap: 9px;
+}
+
+.bar-list li {
+  display: grid;
+  grid-template-columns: minmax(96px, 150px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.bar-label {
+  overflow: hidden;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-track {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.bar-track span {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-full);
+  background: var(--tone, var(--ink));
+}
+
+.bar-value {
+  min-width: 52px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.inline-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.inline-bar .bar-track {
+  min-width: 60px;
+  flex: 1;
+}
+
+.profit-table .inline-bar .bar-track span {
+  background: var(--ok);
+}
+
+.inline-bar[data-negative] .bar-track span {
+  background: var(--danger);
+}
+
+.stage-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+}
+
+/* Stacked columns over time */
+
+.columns {
+  display: grid;
+  gap: 14px;
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.columns-plot {
+  position: relative;
+  height: 232px;
+  padding-left: 30px;
+}
+
+.columns-grid {
+  position: absolute;
+  inset: 0 0 24px 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.columns-grid span {
+  position: relative;
+  border-top: 1px solid var(--line);
+}
+
+.columns-grid span:last-child {
+  border-top-color: var(--line-strong);
+}
+
+.columns-grid em {
+  position: absolute;
+  top: -8px;
+  right: calc(100% + 8px);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-style: normal;
+}
+
+.columns-bars {
+  position: relative;
+  display: flex;
+  gap: 5px;
+  height: calc(100% - 24px);
+}
+
+.columns-bars li {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: flex-end;
+  outline: none;
+}
+
+.column {
+  display: flex;
+  width: 100%;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+
+.column span {
+  min-height: 2px;
+  border-radius: 2px;
+}
+
+.column span:last-child {
+  border-radius: 5px 5px 2px 2px;
+}
+
+.columns-bars li:hover .column,
+.columns-bars li:focus-visible .column {
+  filter: brightness(1.15);
+}
+
+.columns-bars li:focus-visible {
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--focus);
+}
+
+.column-x {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.columns-bars li:last-child .column-x {
+  right: 0;
+  left: auto;
+}
+
+.column-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 2;
+  display: none;
+  gap: 2px;
+  padding: 9px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-2);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.columns-bars li:hover .column-tip,
+.columns-bars li:focus-visible .column-tip {
+  display: grid;
+}
+
+.columns-bars li:nth-child(-n + 3) .column-tip {
+  left: 0;
+  transform: none;
+}
+
+.columns-bars li:nth-last-child(-n + 3) .column-tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.table-view summary {
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.table-view[open] summary {
+  margin-bottom: 10px;
+}
+
+/* Views to orders */
+
+.funnel {
+  display: grid;
+}
+
+.funnel li {
+  display: grid;
+  grid-template-columns: minmax(104px, auto) 1fr auto;
+  align-items: baseline;
+  gap: 14px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+
+.funnel li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.funnel strong {
+  font-stretch: 116%;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1;
+}
+
+.funnel span {
+  color: var(--ink-2);
+}
+
+.funnel em {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-style: normal;
+}
+
+/* Capacity planner */
+
+.target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 44px;
+  margin-bottom: 12px;
+  padding: 24px 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.target-number {
+  display: grid;
+  gap: 4px;
+  min-width: 250px;
+  color: var(--muted);
+}
+
+.target-number output {
+  color: var(--ink);
+  font-stretch: 125%;
+  font-size: 76px;
+  font-weight: 760;
+  letter-spacing: -0.05em;
+  line-height: 0.92;
+}
+
+.target-control {
+  display: grid;
+  min-width: 260px;
+  flex: 1;
+  gap: 12px;
+}
+
+.target-presets {
+  display: flex;
+  justify-content: space-between;
+}
+
+.target-presets button {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.target-presets button[aria-pressed="true"] {
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.tiers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tiers li {
+  display: grid;
+  gap: 2px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.tiers strong {
+  font-stretch: 112%;
+  font-size: 14px;
+  font-weight: 680;
+}
+
+.tiers li[aria-current="true"] {
+  border-color: var(--action);
+  background: var(--surface);
+  color: var(--ink-2);
+  box-shadow: 0 0 0 1px var(--action);
+}
+
+.tiers li[aria-current="true"] strong {
+  color: var(--ink);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 14px;
+  container-type: inline-size;
+}
+
+/* Label, value and note share rows across the figures, so a wrapped label never drops its value. */
+.figures div {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  row-gap: 5px;
+}
+
+.figures dt {
+  align-self: end;
+}
+
+/* Sized from the row, so three six-character values always fit side by side. */
+.figures dd {
+  font-stretch: 116%;
+  font-size: clamp(17px, 7.4cqw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.figures small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.capacity-grid h3 {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-stretch: 110%;
+  font-size: 13.5px;
+  font-weight: 660;
+}
+
+.headcount {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.curve {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+}
+
+.curve-grid line {
+  stroke: var(--line);
+}
+
+.curve-grid text,
+.curve-x {
+  fill: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.curve-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.curve-cursor {
+  stroke: var(--line-strong);
+  stroke-dasharray: 3 4;
+}
+
+.curve-dot {
+  fill: var(--ink);
+  stroke: var(--surface);
+  stroke-width: 3;
+}
+
+.curve-label {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 680;
+}
+
+.tier-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 24px;
+  color: var(--ink-2);
+}
+
+.tier-detail ul {
+  display: grid;
+  gap: 8px;
+}
+
+.tier-detail li {
+  position: relative;
+  padding-left: 18px;
+}
+
+.tier-detail li::before {
+  position: absolute;
+  top: 9px;
+  left: 0;
+  width: 8px;
+  height: 2px;
+  background: var(--ink);
+  content: "";
+}
+
+@media (max-width: 1180px) {
+  .analytics-grid,
+  .capacity-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .span-2,
+  .span-3 {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .columns-plot {
+    height: 190px;
+  }
+
+  .columns-bars {
+    gap: 3px;
+  }
+
+  .funnel li {
+    grid-template-columns: minmax(88px, auto) 1fr;
+  }
+
+  .funnel em {
+    grid-column: 1 / -1;
+  }
+
+  .target {
+    padding: 20px;
+  }
+
+  .target-number {
+    min-width: 0;
+  }
+
+  .target-number output {
+    font-size: 60px;
+  }
+
+  .tiers,
+  .tier-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .figures {
+    column-gap: 10px;
+  }
+
+  .bar-list li {
+    grid-template-columns: minmax(84px, 110px) minmax(0, 1fr) auto;
+  }
+}
