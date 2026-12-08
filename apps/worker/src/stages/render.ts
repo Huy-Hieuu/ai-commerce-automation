@@ -6,7 +6,7 @@ import { buildTimeline, type FrameContext, getTemplate, pngDataUri, renderDraft 
 import { brandHandle, itemKey, loadItemContext, loadMedia } from '../item-context.ts';
 import type { StageHandler } from '../stage-runner.ts';
 
-/** Stage 4: voice-over per line, SVG frames per line, FFmpeg motion + mix into a draft video. */
+/** Stage 4: local product scenes, voice-over and music into a draft video. */
 export const renderStage: StageHandler = async ({ item, deps, signal, workDir }) => {
   const { product, brand } = await loadItemContext(deps, item);
   const script = item.script!;
@@ -46,6 +46,7 @@ export const renderStage: StageHandler = async ({ item, deps, signal, workDir })
   for (const line of lines) voices.push(await deps.providers.tts.synthesize(line, { signal }));
   const timeline = buildTimeline(
     lines.map((text, i) => ({ kind: frames[i]!.kind, text, speechSec: voices[i]!.durationSec })),
+    { minSec: 3 },
   );
   const draft = await renderDraft({ workDir, template, timeline, frames, voices, music, signal });
 
@@ -61,6 +62,7 @@ export const renderStage: StageHandler = async ({ item, deps, signal, workDir })
       outputs: {
         ...item.outputs,
         draftKey,
+        renderer: draft.renderer,
         thumbnailKey,
         segments: timeline.segments.map(({ kind, text, startSec, endSec }) => ({
           kind,
@@ -74,6 +76,11 @@ export const renderStage: StageHandler = async ({ item, deps, signal, workDir })
       { usage: { kind: 'tts', characters }, estimated: voices.some((voice) => voice.usage.estimated) },
       { usage: { kind: 'render', cpuSeconds: draft.cpuSeconds }, estimated: true },
     ],
-    audit: { durationSec: timeline.totalSec, template: template.id },
+    audit: {
+      durationSec: timeline.totalSec,
+      template: template.id,
+      renderer: draft.renderer,
+      wallSeconds: draft.wallSeconds,
+    },
   };
 };

@@ -1,6 +1,6 @@
 # 005. SVG frames + FFmpeg as the default renderer
 
-- Status: accepted
+- Status: superseded by [014](014-hyperframes-local-renderer.md)
 - Date: 2026-12-04
 
 ## Context

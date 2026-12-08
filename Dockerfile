@@ -1,8 +1,8 @@
 # `app`: one image for the API and the worker; compose picks the entrypoint.
-FROM node:22-bookworm-slim AS app
+FROM node:22.21-bookworm-slim AS app
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
+  && apt-get install -y --no-install-recommends ffmpeg ca-certificates chromium \
   && rm -rf /var/lib/apt/lists/*
 RUN corepack enable && corepack prepare pnpm@10.18.0 --activate
 
@@ -13,6 +13,8 @@ COPY . .
 RUN pnpm install --offline --frozen-lockfile
 
 ENV NODE_ENV=production
+ENV HYPERFRAMES_BROWSER_PATH=/usr/bin/chromium
+ENV HYPERFRAMES_NO_TELEMETRY=1
 
 # `web`: the console, built once and served by nginx, which also proxies /api to the API.
 FROM app AS web-build

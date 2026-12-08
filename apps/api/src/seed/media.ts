@@ -32,7 +32,7 @@ export async function seedMedia(
   for (const product of products) {
     const spec = catalog.find((entry) => entry.sku === product.sku)!.art;
     for (const shot of ['hero', 'detail', 'lifestyle'] as const) {
-      const png = svgToPng(productArt({ ...spec, seed: product.sku }, shot));
+      const png = svgToPng(productArt({ ...spec, seed: product.sku }, shot, 1080, 1350));
       const key = `library/products/${product.sku.toLowerCase()}/${shot}.png`;
       const bytes = await storage.put(key, png, 'image/png');
       await db
@@ -46,7 +46,7 @@ export async function seedMedia(
           storageKey: key,
           mime: 'image/png',
           width: 1080,
-          height: 1920,
+          height: 1350,
           bytes,
           tags: [...SHOT_TAGS[shot], ...product.title.toLowerCase().split(/\s+/)],
           licence: brandLicence(brands.get(product.brandId) ?? 'Brand', product.sku),
@@ -88,7 +88,9 @@ export async function seedMedia(
   for (const entry of restricted) {
     if (!entry.product) continue;
     const spec = catalog.find((item) => item.sku === entry.product!.sku)!.art;
-    const png = svgToPng(productArt({ ...spec, seed: `${entry.product.sku}-restricted` }, entry.shot));
+    const png = svgToPng(
+      productArt({ ...spec, seed: `${entry.product.sku}-restricted` }, entry.shot, 1080, 1350),
+    );
     const key = `library/products/${entry.product.sku.toLowerCase()}/restricted-${entry.licence.type}.png`;
     const bytes = await storage.put(key, png, 'image/png');
     await db
@@ -102,7 +104,7 @@ export async function seedMedia(
         storageKey: key,
         mime: 'image/png',
         width: 1080,
-        height: 1920,
+        height: 1350,
         bytes,
         tags: ['lifestyle', 'creator'],
         licence: entry.licence,

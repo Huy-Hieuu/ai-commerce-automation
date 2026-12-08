@@ -90,6 +90,7 @@ export function Player({ item }: { item: ItemDetail }) {
       <figcaption className="screen-meta">
         <span>{timecode(length)}</span>
         <span>1080 x 1920</span>
+        <span>{item.outputs.renderer === 'hyperframes' ? 'HyperFrames · local' : 'SVG + FFmpeg'}</span>
         <span>{templateName(item.templateId)}</span>
         {bytes ? <span>{megabytes(bytes)}</span> : null}
         {item.run > 1 ? <span>run {item.run}</span> : null}
@@ -520,18 +521,59 @@ function MediaView({ item }: { item: ItemDetail }) {
 function HistoryView({ item }: { item: ItemDetail }) {
   return (
     <div className="stack">
-      <ol className="timeline">
-        {item.timeline.map((event) => (
-          <li key={event.id} data-tone={event.toState ?? undefined}>
-            <time>{dateTime(event.createdAt)}</time>
-            <span>
-              {event.action.replaceAll('_', ' ')}
-              {event.toState ? ` to ${event.toState}` : ''}
-            </span>
-            <small>{event.actor}</small>
-          </li>
-        ))}
-      </ol>
+      <section className="stage-attempts" aria-label="Stage attempts">
+        <h3>Stage attempts</h3>
+        <p className="muted small">Actual run durations, including failures and retries.</p>
+        <table className="costs">
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th>Attempt</th>
+              <th>Result</th>
+              <th className="num">Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {item.stageRuns.map((run) => (
+              <tr key={run.id}>
+                <td>
+                  {run.stage}
+                  {run.error ? (
+                    <details>
+                      <summary>Error details</summary>
+                      <pre>{run.error}</pre>
+                    </details>
+                  ) : null}
+                </td>
+                <td>
+                  {run.run}.{run.attempt}
+                </td>
+                <td>
+                  <span className="pill" data-tone={run.status === 'succeeded' ? 'ok' : 'fail'}>
+                    {run.status}
+                  </span>
+                </td>
+                <td className="num">{(run.durationMs / 1000).toFixed(1)}s</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <details>
+        <summary>Audit trail · {item.timeline.length} events</summary>
+        <ol className="timeline">
+          {item.timeline.map((event) => (
+            <li key={event.id} data-tone={event.toState ?? undefined}>
+              <time>{dateTime(event.createdAt)}</time>
+              <span>
+                {event.action.replaceAll('_', ' ')}
+                {event.toState ? ` to ${event.toState}` : ''}
+              </span>
+              <small>{event.actor}</small>
+            </li>
+          ))}
+        </ol>
+      </details>
       <table className="costs">
         <caption>
           Cost so far <b>{money(item.costTotalUsd, 4)}</b>
@@ -552,7 +594,10 @@ function HistoryView({ item }: { item: ItemDetail }) {
           ))}
         </tbody>
       </table>
-      <p className="muted small">* Estimated from the price book.</p>
+      <p className="muted small">
+        * Estimated from the price book. Failed attempts are shown above; this ledger records successful stage
+        outcomes.
+      </p>
       {item.publications.map((p) => (
         <p key={p.id} className="muted small">
           {p.status} {p.externalId ? `as ${p.externalId}` : ''}{' '}

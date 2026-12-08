@@ -116,6 +116,7 @@ export interface ItemOutputs {
   shots?: string[];
   musicId?: string;
   draftKey?: string;
+  renderer?: 'hyperframes' | 'svg';
   videoKey?: string;
   captionsKey?: string;
   thumbnailKey?: string;

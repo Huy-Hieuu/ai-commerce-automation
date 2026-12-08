@@ -2,6 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { burnArgs, composeArgs } from './compose.ts';
 import { ffmpeg, RENDER_THREADS } from './ffmpeg.ts';
+import { renderHyperframesCaptions, renderHyperframesDraft } from './hyperframes.ts';
 import { svgToPng } from './rasterize.ts';
 import type { FrameContext, FrameKind, Template } from './template.ts';
 import type { Timeline } from './timeline.ts';
@@ -10,6 +11,15 @@ export interface RenderedFile {
   path: string;
   /** Estimated vCPU-seconds (wall time x threads), for the cost ledger. */
   cpuSeconds: number;
+  wallSeconds: number;
+  renderer: Renderer;
+}
+
+export type Renderer = 'hyperframes' | 'svg';
+
+export function selectedRenderer(value = process.env.VIDEO_RENDERER ?? 'hyperframes'): Renderer {
+  if (value === 'hyperframes' || value === 'svg') return value;
+  throw new Error(`Unknown VIDEO_RENDERER: ${value}`);
 }
 
 /** Composes still frames, voice-over and music into the draft video. */
@@ -22,6 +32,8 @@ export async function renderDraft(input: {
   music: string | null;
   signal?: AbortSignal;
 }): Promise<RenderedFile & { framePaths: string[] }> {
+  if (selectedRenderer() === 'hyperframes') return renderHyperframesDraft(input);
+  const started = performance.now();
   const framePaths: string[] = [];
   const voicePaths: string[] = [];
   for (const [i, frame] of input.frames.entries()) {
@@ -34,7 +46,7 @@ export async function renderDraft(input: {
     voicePaths.push(voicePath);
   }
   const output = join(input.workDir, 'draft.mp4');
-  const result = await ffmpeg(
+  await ffmpeg(
     composeArgs({
       timeline: input.timeline,
       frames: framePaths,
@@ -46,7 +58,14 @@ export async function renderDraft(input: {
     }),
     input.signal,
   );
-  return { path: output, framePaths, cpuSeconds: result.wallSeconds * RENDER_THREADS };
+  const wallSeconds = (performance.now() - started) / 1000;
+  return {
+    path: output,
+    framePaths,
+    renderer: 'svg',
+    wallSeconds,
+    cpuSeconds: wallSeconds * RENDER_THREADS,
+  };
 }
 
 /** Renders each burned-in cue as an overlay image and composites them onto the draft. */
@@ -54,9 +73,13 @@ export async function burnCaptions(input: {
   workDir: string;
   template: Template;
   draft: string;
+  /** Persisted by render, so a retry never switches engines after a config change. */
+  renderer?: Renderer;
   cues: readonly { startSec: number; endSec: number; text: string; kind: FrameKind }[];
   signal?: AbortSignal;
 }): Promise<RenderedFile> {
+  if (input.renderer === 'hyperframes') return renderHyperframesCaptions(input);
+  const started = performance.now();
   const overlays = [];
   for (const [i, cue] of input.cues.entries()) {
     if (!input.template.captionsOn.includes(cue.kind)) continue;
@@ -66,6 +89,12 @@ export async function burnCaptions(input: {
     overlays.push({ png, y: overlay.y, startSec: cue.startSec, endSec: cue.endSec });
   }
   const output = join(input.workDir, 'final.mp4');
-  const result = await ffmpeg(burnArgs({ draft: input.draft, overlays, output }), input.signal);
-  return { path: output, cpuSeconds: result.wallSeconds * RENDER_THREADS };
+  await ffmpeg(burnArgs({ draft: input.draft, overlays, output }), input.signal);
+  const wallSeconds = (performance.now() - started) / 1000;
+  return {
+    path: output,
+    renderer: 'svg',
+    wallSeconds,
+    cpuSeconds: wallSeconds * RENDER_THREADS,
+  };
 }

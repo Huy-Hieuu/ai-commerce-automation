@@ -13,11 +13,21 @@ export const captionStage: StageHandler = async ({ item, deps, signal, workDir }
   const template = getTemplate(item.templateId);
   const segments = item.outputs.segments ?? [];
   const cues = captionWindows(segments).flatMap((segment) =>
-    buildCues([segment], template.captionWords).map((cue) => ({ ...cue, kind: segment.kind })),
+    buildCues([segment], item.outputs.renderer === 'hyperframes' ? 4 : template.captionWords).map((cue) => ({
+      ...cue,
+      kind: segment.kind,
+    })),
   );
   const draft = join(workDir, 'draft.mp4');
   await writeFile(draft, await deps.storage.get(item.outputs.draftKey!));
-  const final = await burnCaptions({ workDir, template, draft, cues, signal });
+  const final = await burnCaptions({
+    workDir,
+    template,
+    draft,
+    cues,
+    signal,
+    renderer: item.outputs.renderer,
+  });
 
   const videoKey = itemKey(item, 'video.mp4');
   const captionsKey = itemKey(item, 'captions.vtt');
@@ -38,6 +48,6 @@ export const captionStage: StageHandler = async ({ item, deps, signal, workDir }
       { usage: { kind: 'render', cpuSeconds: final.cpuSeconds }, estimated: true },
       { usage: { kind: 'storage', bytes, months: RETENTION_MONTHS }, estimated: true },
     ],
-    audit: { cues: cues.length, bytes },
+    audit: { cues: cues.length, bytes, renderer: final.renderer, wallSeconds: final.wallSeconds },
   };
 };

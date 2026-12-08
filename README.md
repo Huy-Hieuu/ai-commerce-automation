@@ -34,9 +34,9 @@
 
 - **Turns a product into videos.** Give it a product (JSON, CSV, or a product page URL) and it writes a script, picks licensed media, renders a 1080x1920 video with voiceover, music, and captions, then checks it.
 - **Keeps a person in charge.** Every video stops in a review queue. Reviewers approve, reject with a reason, or edit the script, and edits re-run the checks and the render.
-- **Refuses what it cannot back up.** Claims must come from the product sheet, prices must match, media must be licensed for the channel, and the `#ad` disclosure must be present before anything renders.
+- **Refuses what it cannot back up.** Claims must come from the product sheet, prices must match, media must be licensed for the channel, and the `#ad` disclosure must be present when the selected channel requires it.
 - **Publishes through adapters.** File export writes a ready-to-post package today. TikTok Shop and Instagram Reels are sandbox adapters that validate and never post.
-- **Knows what each video cost and earned.** Every model call, render second, and review second lands in a cost ledger, which rolls up into margin by product, template, campaign, and brand.
+- **Tracks usage, costs, and revenue.** Successful stages and review write usage to a price-book ledger, which rolls up by product, template, campaign, and brand. The offline demo uses estimated provider/CPU costs and synthetic channel revenue.
 
 ## A look around
 
@@ -58,11 +58,11 @@ Captions for each image are in [docs/showcase.md](docs/showcase.md).
     <td valign="top"><a href="docs/images/showcase/publishing.png"><img alt="The publishing page: channel adapters with their rules, and approved videos ready to send" src="docs/images/showcase/publishing.png"></a><br><sub><b>Publishing.</b> File export is live. TikTok Shop and Instagram Reels validate in sandbox.</sub></td>
   </tr>
   <tr>
-    <td valign="top"><a href="docs/images/showcase/analytics.png"><img alt="The analytics page: cost per approved video, settled commission, profit, and videos reviewed per day" src="docs/images/showcase/analytics.png"></a><br><sub><b>Unit economics.</b> What each approved video costs and earns.</sub></td>
+    <td valign="top"><a href="docs/images/showcase/analytics.png"><img alt="The analytics page: cost per approved video, settled commission, profit, and videos reviewed per day" src="docs/images/showcase/analytics.png"></a><br><sub><b>Unit economics.</b> Estimated costs with seeded and sandbox reporting.</sub></td>
     <td valign="top"><a href="docs/images/showcase/capacity.png"><img alt="The capacity planner at 1,000 approved videos a day: machines, people, and money" src="docs/images/showcase/capacity.png"></a><br><sub><b>Capacity planner.</b> Machines, reviewers, and cost for any daily target.</sub></td>
   </tr>
   <tr>
-    <td valign="top"><a href="docs/images/showcase/automation.png"><img alt="The Review notifications workflow in n8n after a successful run" src="docs/images/showcase/automation.png"></a><br><sub><b>Automation.</b> Signed webhooks out, n8n workflows in.</sub></td>
+    <td valign="top"><a href="docs/images/showcase/automation.png"><img alt="The imported Review notifications workflow in the running local n8n" src="docs/images/showcase/automation.png"></a><br><sub><b>Automation.</b> Webhooks out, n8n workflows in.</sub></td>
     <td valign="top"><a href="docs/images/showcase/themes.png"><img alt="The review page split on the diagonal between the light and dark themes" src="docs/images/showcase/themes.png"></a><br><sub><b>Light and dark.</b> Two themes from one token file.</sub></td>
   </tr>
   <tr>
@@ -96,7 +96,7 @@ flowchart LR
 | Language | TypeScript, pnpm monorepo | One type system from API schema to worker. [ADR 001](docs/adr/001-typescript-monorepo.md) |
 | State | Postgres + Drizzle | Items, runs, costs, reviews, and audit in one transactional store. [ADR 002](docs/adr/002-postgres-system-of-record.md) |
 | Jobs | BullMQ on Redis | Per-stage queues scale and fail independently. [ADR 003](docs/adr/003-bullmq-stage-queues.md) |
-| Render | SVG + FFmpeg | Deterministic, cheap, and runs on any CPU box. [ADR 005](docs/adr/005-ffmpeg-svg-renderer.md) |
+| Render | Local HyperFrames + FFmpeg | Seekable HTML scenes, kinetic captions, bundled fonts; explicit SVG fallback. [ADR 014](docs/adr/014-hyperframes-local-renderer.md) |
 | Storage | Any S3 API | SeaweedFS locally, managed object storage in production. |
 
 The state machine, data model, and the scaling path from 100 to 10,000 approved videos a day are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -189,15 +189,28 @@ One state machine owns each item, and every state change writes an audit row in 
 </p>
 
 <p align="center">
-  <sub>Three of the nine videos from one batch, rendered by the real pipeline with the offline <code>fake</code> providers. No hand editing.</sub>
+  <sub>Three showcase jobs rendered by the real pipeline with offline <code>fake</code> providers. No hand editing of the output MP4s.</sub>
 </p>
 
 <p align="center">
-  <img alt="Six frames from rendered videos across three templates and three demo brands" src="docs/images/frames.jpg">
+  <img alt="Hook and CTA frames from the three local HyperFrames videos" src="docs/images/frames.jpg">
 </p>
 
-Three templates (`spotlight`, `three-reasons`, `ugc-captions`) across three fictional demo brands.
+Three local HyperFrames treatments (`spotlight`, `three-reasons`, `ugc-captions`) across three fictional demo brands.
+The sample films are 1080x1920 at 30 fps, with kinetic captions, product art, price and CTA.
+HyperFrames 0.10.23 and GSAP are pinned; scenes use local assets and bundled fonts, with no account or cloud renderer.
+Set `VIDEO_RENDERER=svg` for the retained resvg/FFmpeg renderer ([ADR 014](docs/adr/014-hyperframes-local-renderer.md)).
+
+Watch the complete examples: [Spotlight](docs/assets/videos/spotlight.mp4), [Three reasons](docs/assets/videos/three-reasons.mp4), [Creator captions](docs/assets/videos/ugc-captions.mp4). Each includes burned kinetic captions; matching WebVTT and compressed posters are in [docs/assets/videos](docs/assets/videos). These examples use fictional products, generated art/music and silent test TTS, with no paid-provider calls.
+
+A separate 2:43 system walkthrough shows real ingestion, queueing, rendering, QC, approval and file export, with TEST/ESTIMATE labels for offline providers, seeded analytics, sandbox publishing and capacity assumptions. The long MP4 is delivered separately, outside git; [showcase notes](docs/showcase.md#walkthrough-film) document the boundary and evidence.
+
+<img alt="Poster for the captioned local system walkthrough" src="docs/images/client-demo.webp" width="640">
+
 All product art and music are generated by the project, so the demo needs no third-party media.
+Offline `fake` providers write deterministic scripts and supply silent TTS. No paid providers were called for these samples.
+Render and caption audits store measured wall time; vCPU-seconds and USD in the ledger are estimates, not provider invoices.
+Failed attempts appear in the stage report; the cost ledger currently records successful stage outcomes only.
 
 An approved video exported through the file adapter is a folder that any CMS or scheduler can pick up:
 
@@ -218,7 +231,8 @@ It covers videos reviewed per day, the funnel from views to orders, cost by kind
 
 **Capacity** answers "what does 1,000 approved videos a day take?" from the same price book the cost ledger uses.
 Drag the slider from 100 to 10,000 a day to see render nodes, worker replicas, reviewers, and cost per approved video at each tier.
-At 1,000 a day it plans 2 render nodes and 3 reviewers, at about $0.13 per approved video.
+Its default assumptions at 1,000 a day plan 2 render nodes and 3 reviewers, at about $0.13 per approved video.
+These are planning estimates inherited from the original renderer, not measured HyperFrames capacity; calibrate the assumptions with your own throughput.
 Human review is more than half of that, which is why the review policy, not the model bill, is the main lever.
 
 Prices in the demo are estimates from a configurable price book, and sandbox metrics are synthetic.
@@ -234,7 +248,7 @@ Both pages read the API (`GET /api/analytics/*`, `GET /api/capacity/plan`), so t
 - **Daily report**: every morning, yesterday's output, spend, settled commission, and the review backlog.
 
 <p align="center">
-  <img alt="The Review notifications workflow in n8n after a batch finished, with the message it wrote: 2 of 2 videos are ready for review" src="docs/images/n8n.png">
+  <img alt="The imported Review notifications workflow in local n8n; outbound chat is disabled for the demo" src="docs/images/n8n.png">
 </p>
 
 n8n is a client of the public API and the outbound webhooks, never part of the pipeline, so a down n8n never blocks production ([ADR 008](docs/adr/008-api-first-n8n-optional.md)).
@@ -253,7 +267,7 @@ packages/
   db/           Drizzle schema, migrations, transitions, cost ledger
   queue/        queue names, job ids, retry policy
   providers/    fake, openai, openai_compatible drivers
-  render/       templates, SVG rasteriser, FFmpeg composition, probes
+  render/       HyperFrames scenes, kinetic captions, SVG fallback, FFmpeg audio, probes
   channels/     file export and sandbox channel adapters
   storage/      S3 client
 n8n/            example workflows and the script that loads them
@@ -265,12 +279,13 @@ tests/e2e/      the demo flow against a running stack
 
 - **A new channel**: implement `ChannelAdapter` (`publish`, `dailyMetrics`) in `packages/channels` and register it in `createChannelAdapters`.
 - **A new model backend**: add a driver to `DRIVERS` in `packages/providers/src/factory.ts`. Anything that speaks the OpenAI protocol already works through `openai_compatible` (vLLM, Ollama, LM Studio, gateways).
-- **A new template**: add a `Template` in `packages/render/src/templates` and list it in `getTemplate`.
+- **A new template**: add its HyperFrames scene treatment in `packages/render/src/hyperframes.ts` and a `Template` in `packages/render/src/templates` for the SVG fallback.
 - **A new rule**: compliance, QC, and review policy are pure functions in `packages/core`, with unit tests next to them.
 
 ## Development
 
 ```bash
+# Node >=22.19, FFmpeg and Chrome/Chromium are needed for local rendering.
 pnpm install
 docker compose up -d postgres redis s3   # infrastructure only
 cp .env.example .env
@@ -279,7 +294,7 @@ pnpm check                               # lint, typecheck, unit tests
 pnpm e2e                                 # demo flow against the running stack
 ```
 
-The end-to-end test makes 20 videos by default.
+The end-to-end test makes 20 videos by default and allows 60 minutes for that batch. For the smaller CI-sized run, use `E2E_PRODUCTS=2 E2E_VARIANTS=2 pnpm e2e`. Local HyperFrames renders serialize per user; run the test against an otherwise idle worker.
 CI runs it on a 2 x 2 batch with `E2E_PRODUCTS=2 E2E_VARIANTS=2`.
 
 The showcase images are composed by a dev-only page, [localhost:5173/showcase.html](http://localhost:5173/showcase.html), around the live console.
@@ -312,4 +327,4 @@ Run `pnpm check` before opening a PR, and add an ADR under [docs/adr](docs/adr/R
 
 [MIT](LICENSE).
 Bundled fonts are under the SIL Open Font License; see [packages/render/fonts](packages/render/fonts).
-All demo media is generated by the project.
+All demo media is generated by the project. HyperFrames registry adaptations and licences are listed in [packages/render/NOTICE.md](packages/render/NOTICE.md).

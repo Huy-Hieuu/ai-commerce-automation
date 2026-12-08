@@ -1,0 +1,236 @@
+{
+  "hyperframes": "0.10.23",
+  "fps": 30,
+  "dimensions": [1080, 1920],
+  "notes": [
+    "Actual local queue outputs with fake LLM/vision and silent fake TTS; project-generated art/music.",
+    "Wall seconds include renderer work and any local render-lock wait; CPU-seconds = wall seconds \u00d7 configured threads, not CPU profiling.",
+    "USD values are price-book estimates for successful stages only, not provider charges.",
+    "Every encoded frame decoded without error; cue boundaries/midpoints and regular half-second frames visually reviewed; dense DOM layout/contrast sweeps passed.",
+    "QA-only HTML omits audio and intentionally warns film_silent; actual MP4 audio is measured by QC."
+  ],
+  "videos": [
+    {
+      "template": "spotlight",
+      "itemId": "2a79da01-8740-49b5-aca5-a4f0ed42f536",
+      "renderer": "hyperframes",
+      "fileDurationSec": 18.233333,
+      "qc": {
+        "checks": [
+          {
+            "id": "duration",
+            "label": "Duration",
+            "detail": "18.2s (allowed 5-90s)",
+            "status": "pass"
+          },
+          {
+            "id": "resolution",
+            "label": "Resolution",
+            "detail": "1080x1920 (expected 1080x1920)",
+            "status": "pass"
+          },
+          {
+            "id": "frame_rate",
+            "label": "Frame rate",
+            "detail": "30.00 fps",
+            "status": "pass"
+          },
+          {
+            "id": "audio_level",
+            "label": "Audio level",
+            "detail": "-14.4 LUFS, peak -2.5 dBTP (target -20 to -9 LUFS)",
+            "status": "pass"
+          },
+          {
+            "id": "black_frames",
+            "label": "Black frames",
+            "detail": "0.0% of runtime",
+            "status": "pass"
+          },
+          {
+            "id": "caption_timing",
+            "label": "Caption timing",
+            "detail": "10 cues, all readable",
+            "status": "pass"
+          },
+          {
+            "id": "banned_claims",
+            "label": "Banned-claim scan",
+            "detail": "No banned phrases",
+            "status": "pass"
+          }
+        ],
+        "passed": true
+      },
+      "renderAudit": [
+        {
+          "stage": "render",
+          "attempt": 1,
+          "renderer": "hyperframes",
+          "template": "spotlight",
+          "durationSec": 18.216,
+          "wallSeconds": 64.69509699999998
+        },
+        {
+          "stage": "caption",
+          "cues": 10,
+          "bytes": 1364110,
+          "attempt": 1,
+          "renderer": "hyperframes",
+          "wallSeconds": 143.926070917
+        }
+      ],
+      "estimatedCostUsd": 0.0320734268783497,
+      "actualPaidProviderSpendUsd": 0,
+      "frameTimeLayoutSamples": 731
+    },
+    {
+      "template": "three-reasons",
+      "itemId": "525e3342-19b2-46c8-9f12-26cd50136a5c",
+      "renderer": "hyperframes",
+      "fileDurationSec": 17.533333,
+      "qc": {
+        "checks": [
+          {
+            "id": "duration",
+            "label": "Duration",
+            "detail": "17.5s (allowed 5-90s)",
+            "status": "pass"
+          },
+          {
+            "id": "resolution",
+            "label": "Resolution",
+            "detail": "1080x1920 (expected 1080x1920)",
+            "status": "pass"
+          },
+          {
+            "id": "frame_rate",
+            "label": "Frame rate",
+            "detail": "30.00 fps",
+            "status": "pass"
+          },
+          {
+            "id": "audio_level",
+            "label": "Audio level",
+            "detail": "-14.6 LUFS, peak -2.4 dBTP (target -20 to -9 LUFS)",
+            "status": "pass"
+          },
+          {
+            "id": "black_frames",
+            "label": "Black frames",
+            "detail": "0.0% of runtime",
+            "status": "pass"
+          },
+          {
+            "id": "caption_timing",
+            "label": "Caption timing",
+            "detail": "8 cues, all readable",
+            "status": "pass"
+          },
+          {
+            "id": "banned_claims",
+            "label": "Banned-claim scan",
+            "detail": "No banned phrases",
+            "status": "pass"
+          }
+        ],
+        "passed": true
+      },
+      "renderAudit": [
+        {
+          "stage": "render",
+          "attempt": 1,
+          "renderer": "hyperframes",
+          "template": "three-reasons",
+          "durationSec": 17.523,
+          "wallSeconds": 185.95277554100002
+        },
+        {
+          "stage": "caption",
+          "cues": 8,
+          "bytes": 1224863,
+          "attempt": 1,
+          "renderer": "hyperframes",
+          "wallSeconds": 182.71666920799996
+        }
+      ],
+      "estimatedCostUsd": 0.02991248914763015,
+      "actualPaidProviderSpendUsd": 0,
+      "frameTimeLayoutSamples": 695
+    },
+    {
+      "template": "ugc-captions",
+      "itemId": "1c9c2d80-9dd6-41d2-a509-60dc85cdd216",
+      "renderer": "hyperframes",
+      "fileDurationSec": 18.233333,
+      "qc": {
+        "checks": [
+          {
+            "id": "duration",
+            "label": "Duration",
+            "detail": "18.2s (allowed 5-90s)",
+            "status": "pass"
+          },
+          {
+            "id": "resolution",
+            "label": "Resolution",
+            "detail": "1080x1920 (expected 1080x1920)",
+            "status": "pass"
+          },
+          {
+            "id": "frame_rate",
+            "label": "Frame rate",
+            "detail": "30.00 fps",
+            "status": "pass"
+          },
+          {
+            "id": "audio_level",
+            "label": "Audio level",
+            "detail": "-14.6 LUFS, peak -2.4 dBTP (target -20 to -9 LUFS)",
+            "status": "pass"
+          },
+          {
+            "id": "black_frames",
+            "label": "Black frames",
+            "detail": "0.0% of runtime",
+            "status": "pass"
+          },
+          {
+            "id": "caption_timing",
+            "label": "Caption timing",
+            "detail": "9 cues, all readable",
+            "status": "pass"
+          },
+          {
+            "id": "banned_claims",
+            "label": "Banned-claim scan",
+            "detail": "No banned phrases",
+            "status": "pass"
+          }
+        ],
+        "passed": true
+      },
+      "renderAudit": [
+        {
+          "stage": "render",
+          "attempt": 1,
+          "renderer": "hyperframes",
+          "template": "ugc-captions",
+          "durationSec": 18.216,
+          "wallSeconds": 129.06751350000002
+        },
+        {
+          "stage": "caption",
+          "cues": 9,
+          "bytes": 1217023,
+          "attempt": 1,
+          "renderer": "hyperframes",
+          "wallSeconds": 201.54677787500003
+        }
+      ],
+      "estimatedCostUsd": 0.03455895785013422,
+      "actualPaidProviderSpendUsd": 0,
+      "frameTimeLayoutSamples": 703
+    }
+  ]
+}
