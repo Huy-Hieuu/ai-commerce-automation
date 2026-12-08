@@ -22,6 +22,10 @@ describe('local HyperFrames compositions', () => {
     expect(html).toContain('A &amp; B');
     expect(html).toContain('$24.00');
     expect(html).toContain('#ad');
+    expect(productScene({ ...frame, kind: 'hook' }, 'hook', 4, 'spotlight', 'assets/shot.png')).toContain(
+      '$24.00',
+    );
+    expect(html).toContain('Shop the collection');
     expect(html).not.toMatch(/https?:\/\//);
     expect(html).toContain("window.__timelines['scene-0']=tl");
   });
@@ -39,7 +43,7 @@ describe('local HyperFrames compositions', () => {
     expect(html).toContain('Shop');
     expect(html).toContain('&amp;');
     expect(html).toContain("'#word-1-2'");
-    expect(html).toContain('top:1090px');
+    expect(html).toContain('top:1355px');
     expect(html).not.toContain('setTimeout');
   });
 

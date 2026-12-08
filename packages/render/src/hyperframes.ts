@@ -59,7 +59,7 @@ function documentHtml(duration: number, body: string, script = '') {
 <script>window.__timelines=window.__timelines||{};${script}window.__timelines.main=gsap.timeline({paused:true});</script></body></html>`;
 }
 
-/** The product and every key line fit the shared vertical safe band (x=120..780, y=288..1248). */
+/** Full-frame social layout: centred product hero, lower-third captions, persistent offer and CTA. */
 export function productScene(
   frame: FrameContext,
   id: string,
@@ -72,10 +72,10 @@ export function productScene(
   const bg = dark ? '#161f24' : casual ? '#e4eee9' : '#f4efe7';
   const ink = dark ? '#f5f0e8' : '#162721';
   const title = fitText(frame.product.title, {
-    maxWidth: 640,
+    maxWidth: 888,
     maxLines: 2,
-    maxSize: 68,
-    minSize: 40,
+    maxSize: 90,
+    minSize: 56,
     face: 'inter-extrabold',
   });
   const label =
@@ -86,27 +86,32 @@ export function productScene(
         : `0${frame.index + 1} / ${String(frame.beatCount).padStart(2, '0')}  ·  THE DETAILS`;
   return `<template><style>${baseCss}
 #root{background:${bg};color:${ink}}
-.brand{position:absolute;left:140px;top:294px;width:640px;font-size:28px;letter-spacing:3px;line-height:1.2}
-.label{position:absolute;left:140px;top:348px;font-size:28px;letter-spacing:3px;color:${dark ? '#c9dace' : '#425b4c'}}
-.title{position:absolute;left:140px;top:393px;width:640px;margin:0;font-size:${title.fontSize}px;line-height:1.05;${template === 'spotlight' ? 'font-family:ACASerif,serif;font-weight:400' : ''}}
-.hero{position:absolute;left:140px;top:550px;width:640px;height:${frame.kind === 'cta' ? 340 : 500}px;border-radius:${casual ? 52 : 24}px;overflow:hidden;background:#e4dfd7;box-shadow:0 22px 44px #0002}
-.hero img{width:100%;height:100%;object-fit:contain}
-.price{position:absolute;left:140px;top:920px;width:640px;font-size:100px;line-height:1;color:${ink}}
-.discount{position:absolute;left:140px;top:1035px;width:640px;font-size:28px;color:${ink}}
-.rule{position:absolute;left:140px;top:272px;width:640px;height:4px;background:${frame.brand.accent}}
-.decor{position:absolute;inset:1320px 0 0;background:linear-gradient(180deg,transparent,${frame.brand.accent}33)}
+.brand{position:absolute;left:96px;top:110px;width:888px;font-size:32px;letter-spacing:3px;line-height:1.2}
+.label{position:absolute;left:96px;top:173px;font-size:28px;letter-spacing:3px;color:${dark ? '#c9dace' : '#425b4c'}}
+.title{position:absolute;left:96px;top:226px;width:888px;margin:0;font-size:${title.fontSize}px;line-height:1.05;${template === 'spotlight' ? 'font-family:ACASerif,serif;font-weight:400' : ''}}
+.hero{position:absolute;left:130px;top:445px;width:820px;height:860px;border-radius:${casual ? 58 : 30}px;overflow:hidden;background:#e4dfd7;box-shadow:0 24px 48px #0002}
+.hero img{width:100%;height:100%;object-fit:cover}
+.offer{position:absolute;left:96px;top:1590px;width:888px;height:110px;display:flex;align-items:center;justify-content:space-between;gap:30px}
+.price{font-size:110px;line-height:1;color:${ink}}
+.discount{max-width:420px;font-size:34px;line-height:1.2;text-align:right;color:${ink}}
+.cta{position:absolute;left:96px;top:1745px;width:888px;height:100px;border-radius:50px;background:${dark ? '#f5f0e8' : '#162721'};color:${dark ? '#162721' : '#ffffff'};display:flex;align-items:center;justify-content:space-between;padding:0 40px;font-size:44px;line-height:1}
+.rule{position:absolute;left:96px;top:82px;width:888px;height:5px;background:${frame.brand.accent}}
+.decor{position:absolute;inset:0;background:linear-gradient(180deg,transparent 65%,${frame.brand.accent}20)}
 </style><div id="root" data-composition-id="${id}" data-width="1080" data-height="1920" data-duration="${duration}">
 <div class="decor" data-layout-ignore></div><div class="rule"></div>
 <div class="brand">${escapeXml(frame.brand.name.toUpperCase())} <span style="font-size:28px">· #ad</span></div>
 <div class="label">${label}</div><h1 class="title">${escapeXml(frame.product.title)}</h1>
-<div class="hero"><img id="${id}-image" src="${image}" alt="${escapeXml(frame.product.title)}"></div>
-${frame.kind === 'cta' ? `<div class="price">${escapeXml(frame.product.price)}</div><div class="discount">${escapeXml(frame.product.discount ?? '')}</div>` : ''}
+<div class="hero" data-layout-allow-overflow><img id="${id}-image" src="${image}" alt="${escapeXml(frame.product.title)}"></div>
+<div class="offer"><div class="price">${escapeXml(frame.product.price)}</div><div class="discount">${escapeXml(frame.product.discount ?? '')}</div></div>
+<div class="cta"><span>Shop the collection</span><span aria-hidden="true">↗</span></div>
 </div><script>
 var tl=gsap.timeline({paused:true});
-// Adapted from the registry soft-blur-in primitive: a single, seekable arrival.
-tl.fromTo('.hero',{y:28,scale:.96,opacity:.3},{y:0,scale:1,opacity:1,duration:.8,ease:'power3.out'},0);
-tl.fromTo('.label',{opacity:.35},{opacity:1,duration:.35,ease:'none'},.12);
-tl.to('.hero',{x:${casual ? 12 : 0},duration:.4,ease:'power3.in'},${Math.max(0.8, duration - 0.4)});
+// Registry soft-blur-in arrival and cta-lockup action/button reveal, without blur or looping drift.
+tl.fromTo('.hero',{y:20,opacity:.75},{y:0,opacity:1,duration:.5,ease:'power3.out'},0);
+tl.fromTo('#${id}-image',{scale:1.02,y:10},{scale:1.10,y:-10,duration:${duration},ease:'sine.inOut'},0);
+tl.fromTo('.label',{opacity:.5},{opacity:1,duration:.35,ease:'none'},0);
+tl.fromTo('.offer',{opacity:.5,y:18},{opacity:1,y:0,duration:.5,ease:'power3.out'},.1);
+tl.fromTo('.cta',{scale:.94,y:14,opacity:1},{scale:1,y:0,opacity:1,duration:.6,ease:'back.out(1.7)'},.3);
 window.__timelines=window.__timelines||{};window.__timelines['${id}']=tl;
 </script></template>`;
 }
@@ -166,7 +171,7 @@ async function mixAudio(input: Parameters<typeof renderDraft>[0], picture: strin
     labels.push('[music]');
   }
   filters.push(
-    `${labels.join('')}amix=inputs=${labels.length}:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,apad,atrim=0:${input.timeline.totalSec}[out]`,
+    `${labels.join('')}amix=inputs=${labels.length}:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,aformat=channel_layouts=stereo,aresample=48000,apad,atrim=0:${input.timeline.totalSec}[out]`,
   );
   await ffmpeg(
     [
@@ -199,10 +204,10 @@ export function captionScene(cues: Parameters<typeof burnCaptions>[0]['cues'], d
     .map((cue, i) => {
       const words = cue.text.split(/\s+/).filter(Boolean);
       const fit = fitText(cue.text, {
-        maxWidth: 568,
+        maxWidth: 800,
         maxLines: 2,
-        maxSize: 48,
-        minSize: 32,
+        maxSize: 64,
+        minSize: 44,
         face: 'inter-extrabold',
       });
       return `<div id="cue-${i}" class="clip caption-group" data-start="${cue.startSec}" data-duration="${cue.endSec - cue.startSec}" data-track-index="1"><div class="caption-pill" style="font-size:${fit.fontSize}px">${words.map((word, w) => `<span id="word-${i}-${w}" class="caption-word">${escapeXml(word)}</span>`).join(' ')}</div></div>`;
@@ -223,8 +228,8 @@ export function captionScene(cues: Parameters<typeof burnCaptions>[0]['cues'], d
     })
     .join('\n');
   return `<template><style>${baseCss}
-.caption-group{position:absolute;left:140px;top:1090px;width:640px;height:150px;display:flex;align-items:center;justify-content:center}
-.caption-pill{max-width:640px;padding:20px 28px;border-radius:22px;background:#162721;text-align:center;line-height:1.18;color:#c1cec6}
+.caption-group{position:absolute;left:96px;top:1355px;width:888px;height:190px;display:flex;align-items:center;justify-content:center}
+.caption-pill{max-width:888px;padding:24px 32px;border-radius:28px;background:#162721;text-align:center;line-height:1.18;color:#c1cec6}
 .caption-word{display:inline-block}
 </style><div id="root" data-composition-id="captions" data-width="1080" data-height="1920" data-duration="${duration}">${groups}</div>
 <script>var tl=gsap.timeline({paused:true});${tweens}window.__timelines=window.__timelines||{};window.__timelines.captions=tl;</script></template>`;
