@@ -2,11 +2,11 @@
 
 All numbers in this document are estimates for planning.
 They come from the defaults in `packages/core/src/cost-model.ts` (`DEFAULT_PRICE_BOOK`, `DEFAULT_WORKLOAD`, `DEFAULT_YIELD`).
-Replace them with negotiated prices and measured workloads; the analytics page then shows the measured cost next to the model.
+Replace them with negotiated prices and measured workloads. The ledger prices reported usage; it does not reconcile provider invoices.
 
 ## 1. What we count
 
-Every stage writes rows to `cost_entries` with a kind, a quantity, a unit, an amount in USD, and an `estimated` flag.
+Successful stages write rows to `cost_entries` with a kind, a quantity, a unit, an amount in USD, and an `estimated` flag.
 
 | Kind | Unit | Estimated price (default) | Written by |
 | --- | --- | --- | --- |
@@ -100,7 +100,9 @@ The assessment-sized run (5 products to 20 videos) costs about 20 x $0.046 = $0.
 These exclude fixed costs: hosting baseline (database, Redis, object storage, monitoring), engineering salaries, and creator fees for licensed media.
 At 1,000 per day a reasonable fixed baseline is a managed Postgres, a managed Redis, two 4 vCPU render nodes, and object storage, which is small next to staff cost.
 
-## 5. Cost controls
+## 5. Proposed cost controls
+
+These are future production controls, not implemented guarantees. Current queues provide bounded retries/timeouts and per-stage concurrency; the following remain to build or configure:
 
 - Daily spend budget per brand, checked by the batch API before work is accepted.
 - Provider concurrency caps and circuit breakers so outages do not multiply retries.
@@ -117,3 +119,7 @@ break-even settled commission per approved asset = cost per approved asset
 
 At $0.13 per approved asset and a 10% commission on a $20 item ($2 per order), an asset breaks even at about one settled order per 15 approved assets.
 The analytics page tracks this per product and per template so the operator can stop producing for products that never convert.
+
+## Renderer measurement boundary
+
+HyperFrames render and caption audit events record measured wall seconds. Ledger render usage remains an estimate: elapsed seconds × `RENDER_THREADS`, priced by the configured price book. It includes neither a paid-provider invoice nor an operating-system CPU measurement. Failed attempt duration/error is retained in `stageRuns`, but the ledger currently records costs only for successful stage outcomes. The seeded history and sandbox commission/analytics figures are synthetic. Capacity defaults predate HyperFrames; benchmark your own render host before using them for commitments.

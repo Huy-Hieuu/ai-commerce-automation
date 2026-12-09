@@ -3,20 +3,19 @@ export const TEMPLATES = [
   {
     id: 'spotlight',
     name: 'Spotlight',
-    description: 'Hero product shots with slow push-ins, bold hook, price badge and an end card.',
+    description: 'Editorial product cards, serif titles, kinetic captions and a price-led end card.',
     tone: 'Premium, calm',
   },
   {
     id: 'three-reasons',
     name: 'Three reasons',
-    description: 'Numbered reason cards over a split layout. Good for feature-heavy products.',
+    description: 'Dark product cards with numbered details and timed word emphasis.',
     tone: 'Informative, punchy',
   },
   {
     id: 'ugc-captions',
     name: 'Creator captions',
-    description:
-      'Full-bleed slideshow with large creator-style captions, built for authorised creator media.',
+    description: 'Rounded product cards with conversational kinetic captions for authorised media.',
     tone: 'Casual, native',
   },
 ] as const;

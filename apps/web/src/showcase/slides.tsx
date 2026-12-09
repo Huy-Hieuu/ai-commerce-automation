@@ -192,7 +192,7 @@ export const SLIDES: Slide[] = [
     eyebrow: ['09', 'Automation'],
     title: (
       <>
-        Signed webhooks out, <em>n8n</em> workflows in.
+        Webhooks out, <em>n8n</em> workflows in.
       </>
     ),
     sub: 'Three example workflows ship switched on: new product to batch, review notifications and a daily report.',

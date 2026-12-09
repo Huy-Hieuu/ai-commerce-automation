@@ -91,7 +91,7 @@ flowchart TB
 | `packages/db` | Drizzle schema, migrations, the compare-and-set state update, ledger writes. |
 | `packages/queue` | Queue names, job ids, retry and backoff options per stage. |
 | `packages/providers` | `ModelProvider` interfaces per capability and the `fake`, `openai`, `openai_compatible` drivers. |
-| `packages/render` | Templates, SVG frame composition, FFmpeg command building, media probing. |
+| `packages/render` | Local HyperFrames scenes and kinetic captions, explicit SVG fallback, FFmpeg audio and media probes. |
 | `packages/storage` | Object storage client. |
 | `packages/channels` | Channel adapter interface and adapters. |
 
@@ -106,7 +106,7 @@ flowchart LR
   B --> S1[script<br/>LLM writes hook, beats, CTA, caption]
   S1 --> S2[source<br/>pick licensed media, rank with vision]
   S2 --> S3[compliance<br/>claims, numbers, licences, disclosure]
-  S3 --> S4[render<br/>SVG frames + FFmpeg motion + audio]
+  S3 --> S4[render<br/>HyperFrames scenes + FFmpeg audio]
   S4 --> S5[caption<br/>timed cues, burn-in, WebVTT]
   S5 --> S6[qc<br/>duration, resolution, loudness, captions, claims]
   S6 --> R{review policy}
@@ -180,12 +180,9 @@ Every call returns usage, which the stage converts into cost entries with `price
 
 ### 3.4 Rendering
 
-Layout is SVG, motion is FFmpeg.
-Each beat becomes a 1080x1920 frame composed from the template, product imagery, and text, rasterised with resvg using bundled fonts.
-FFmpeg animates frames (push-in, pan), cross-fades between beats, mixes voice-over and a licensed music bed, and encodes H.264 + AAC.
-The caption stage renders each cue as a transparent overlay and burns it in, and also writes a WebVTT sidecar.
-This keeps the renderer portable (no font or libass differences between machines) and fast enough for CPU-only render nodes.
-Remotion stays an option for motion-heavy templates behind the same `Template` contract, see [ADR 005](adr/005-ffmpeg-svg-renderer.md).
+The default renderer is local HyperFrames: seekable HTML/GSAP scenes with bundled fonts and local media. The render stage composes product scenes; FFmpeg mixes the voice-over and licensed music bed. The caption stage burns animated pill captions and exports matching WebVTT cues. QC probes the final H.264/AAC MP4.
+
+`VIDEO_RENDERER=svg` retains the resvg/FFmpeg implementation behind the same functions. An item persists its engine so caption retries remain consistent. Audit events contain measured wall seconds; CPU and USD charges remain estimates. See [ADR 014](adr/014-hyperframes-local-renderer.md).
 
 ### 3.5 Channels
 

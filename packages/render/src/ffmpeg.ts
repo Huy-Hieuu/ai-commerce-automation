@@ -17,11 +17,20 @@ export interface ProcessResult {
 }
 
 /** Runs a binary, killing it if the signal aborts. Rejects with the stderr tail on a non-zero exit. */
-export function run(bin: string, args: readonly string[], signal?: AbortSignal): Promise<ProcessResult> {
+export function run(
+  bin: string,
+  args: readonly string[],
+  signal?: AbortSignal,
+  options: { env?: NodeJS.ProcessEnv } = {},
+): Promise<ProcessResult> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(new FfmpegError(`${bin} aborted before start`, ''));
     const started = performance.now();
-    const child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(bin, args, {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      detached: process.platform !== 'win32',
+      env: options.env ?? process.env,
+    });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => {
@@ -31,7 +40,15 @@ export function run(bin: string, args: readonly string[], signal?: AbortSignal):
       stderr += chunk;
       if (stderr.length > 200_000) stderr = stderr.slice(-100_000);
     });
-    const onAbort = () => child.kill('SIGKILL');
+    const onAbort = () => {
+      if (!child.pid) return;
+      try {
+        if (process.platform === 'win32') child.kill('SIGKILL');
+        else process.kill(-child.pid, 'SIGKILL');
+      } catch {
+        /* Process already exited. */
+      }
+    };
     signal?.addEventListener('abort', onAbort, { once: true });
     child.on('error', (error) => {
       signal?.removeEventListener('abort', onAbort);

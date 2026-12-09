@@ -14,6 +14,8 @@ const PIPELINE = ['script', 'source', 'compliance', 'render', 'caption', 'qc'];
 const PRODUCTS = Number(process.env.E2E_PRODUCTS ?? 5);
 const VARIANTS = Number(process.env.E2E_VARIANTS ?? 4);
 const TOTAL = PRODUCTS * VARIANTS;
+// Browser rendering is serial per local user; larger demo batches need a larger wait budget.
+const BATCH_TIMEOUT_MS = Math.max(30, TOTAL * 3) * 60_000;
 
 async function call<T = any>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API}${path}`, { ...init, headers: { ...HEADERS, ...init.headers } });
@@ -64,7 +66,7 @@ describe('demo flow', () => {
         const total = Object.values<number>(batch.progress).reduce((sum, n) => sum + n, 0);
         return total === TOTAL && inFlight === 0 ? batch.progress : null;
       },
-      20 * 60_000,
+      BATCH_TIMEOUT_MS,
     );
     expect(progress).toEqual({ review: TOTAL });
 
@@ -74,6 +76,15 @@ describe('demo flow', () => {
 
     const detail = await call(`/items/${items[0].id}`);
     expect(detail.qc.passed).toBe(true);
+    expect(detail.outputs.renderer).toBe(process.env.VIDEO_RENDERER ?? 'hyperframes');
+    const renderAudit = detail.timeline.find(
+      (e: any) => e.actor === 'worker:render' && e.action === 'stage_succeeded',
+    );
+    expect(renderAudit).toBeDefined();
+    expect(renderAudit.data.renderer).toBe(detail.outputs.renderer);
+    expect(renderAudit.data.wallSeconds).toBeGreaterThan(0);
+    expect(detail.durationSec).toBeGreaterThanOrEqual(15);
+    expect(detail.durationSec).toBeLessThanOrEqual(30);
     expect(detail.compliance.passed).toBe(true);
     expect(detail.timeline.filter((e: any) => e.action === 'stage_succeeded')).toHaveLength(6);
     expect(new Set(detail.costs.map((c: any) => c.kind))).toEqual(

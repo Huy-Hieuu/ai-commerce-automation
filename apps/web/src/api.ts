@@ -181,6 +181,7 @@ export interface ItemDetail extends ItemBase {
   compliance: Report | null;
   qc: Report | null;
   outputs: {
+    renderer?: 'hyperframes' | 'svg';
     videoKey?: string;
     thumbnailKey?: string;
     captionsKey?: string;
@@ -193,6 +194,15 @@ export interface ItemDetail extends ItemBase {
   channel: Channel;
   media: MediaAsset[];
   timeline: AuditEvent[];
+  stageRuns: {
+    id: string;
+    stage: string;
+    run: number;
+    attempt: number;
+    status: string;
+    durationMs: number;
+    error: string | null;
+  }[];
   costs: CostEntry[];
   costTotalUsd: number;
   reviews: {
