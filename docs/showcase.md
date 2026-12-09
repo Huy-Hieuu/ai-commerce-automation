@@ -1,8 +1,7 @@
 # Showcase media
 
 Thirteen images of the operator console, each 1600x900 and under 1 MB, in [docs/images/showcase](images/showcase).
-Every one is the real console running on the demo data.
-The surrounding headlines are presentation graphics; the embedded pages are screenshots of the running local stack.
+The UI evidence is captured from the real console running on demo data. Headlines, framing and product-preview arrangements are presentation graphics. The cover and mobile montage combine current render frames with saved console captures; review and QC posters use focused panels from the walkthrough. These are labelled composites, rather than new live-stack captures.
 
 All brands, products, and numbers are fictional demo data.
 Channel results and commissions are synthetic sandbox data. Historical throughput is seeded; money figures are price-book estimates, not provider invoices. The capacity planner uses inherited assumptions, not a HyperFrames benchmark.
@@ -23,13 +22,13 @@ Each caption is one line, ready to paste under the image in a portfolio.
 | <img alt="Unit economics" src="images/showcase/analytics.png" width="260"> | `analytics.png` | Reporting UI: estimated cost per approved video and seeded/synthetic commission, profit and approval history. |
 | <img alt="Capacity planner" src="images/showcase/capacity.png" width="260"> | `capacity.png` | Capacity model: estimated machines, reviewers and monthly cost for a target; calibrate it on your own host. |
 | <img alt="Automation" src="images/showcase/automation.png" width="260"> | `automation.png` | Automation with n8n: webhooks drive workflows for new products, review notifications, and a daily report. |
-| <img alt="Mobile, dark" src="images/showcase/mobile.png" width="260"> | `mobile.png` | Fully responsive: the production board, the review workstation, and analytics on a phone. |
+| <img alt="Mobile, dark" src="images/showcase/mobile.png" width="260"> | `mobile.png` | Mobile console captures: board and analytics, alongside a current vertical-render preview. |
 | <img alt="Mobile, light" src="images/showcase/mobile-light.png" width="260"> | `mobile-light.png` | Every page works at 390px: the batch builder, publishing, and the capacity planner in the light theme. |
-| <img alt="Light and dark" src="images/showcase/themes.png" width="260"> | `themes.png` | Light and dark themes from one design token file, with the design system written down in DESIGN.md. |
+| <img alt="Light and dark" src="images/showcase/themes.png" width="260"> | `themes.png` | Light and dark review panels from the same console design system, composed from recorded captures. |
 
 ## How they are made
 
-The images come from a dev-only page, `apps/web/showcase.html`.
+The original console captures come from a dev-only page, `apps/web/showcase.html`.
 It is not part of the production build.
 Each slide sets a headline around one or more same-origin frames of the live console, so what you see is whatever the API is serving at that moment.
 
@@ -50,23 +49,23 @@ Three slides depend on what the stack is doing:
 
 ## Product videos
 
-These are real queue outputs made with the default local HyperFrames renderer, then captioned and measured by the worker. Each MP4 has a project-generated music bed and a silent test-provider voice track; caption timing is derived from the script rather than speech alignment. Product art and brands are fictional. No stock-media rights or paid-provider production is implied.
+These current files are local re-renders of saved queue script, media and cue inputs through the default HyperFrames render/caption functions. The original queue records remain as source evidence; their timings and costs do not measure the regenerated files. The host regeneration ran with the API stack and Docker stopped. Each MP4 has a project-generated music bed and a silent test-provider voice track; caption timing is derived from the script rather than speech alignment. Product art and brands are fictional. No stock-media rights or paid-provider production is implied.
 
 | Treatment | Video | Poster | Captions | File QC |
 | --- | --- | --- | --- | --- |
 | Spotlight / linen shirt | [18.23 s MP4](assets/videos/spotlight.mp4) | [WebP](assets/videos/spotlight.webp) | [VTT](assets/videos/spotlight.vtt) | 1080×1920, 30 fps, −14.4 LUFS, no black frames |
-| Three reasons / serum | [17.53 s MP4](assets/videos/three-reasons.mp4) | [WebP](assets/videos/three-reasons.webp) | [VTT](assets/videos/three-reasons.vtt) | 1080×1920, 30 fps, −14.6 LUFS, no black frames |
-| Creator captions / pour-over | [18.23 s MP4](assets/videos/ugc-captions.mp4) | [WebP](assets/videos/ugc-captions.webp) | [VTT](assets/videos/ugc-captions.vtt) | 1080×1920, 30 fps, −14.6 LUFS, no black frames |
+| Three reasons / serum | [17.53 s MP4](assets/videos/three-reasons.mp4) | [WebP](assets/videos/three-reasons.webp) | [VTT](assets/videos/three-reasons.vtt) | 1080×1920, 30 fps, −14.4 LUFS, no black frames |
+| Creator captions / pour-over | [18.23 s MP4](assets/videos/ugc-captions.mp4) | [WebP](assets/videos/ugc-captions.webp) | [VTT](assets/videos/ugc-captions.vtt) | 1080×1920, 30 fps, −14.4 LUFS, no black frames |
 
-[Measured render report](assets/videos/render-report.json) records per-file QC, actual elapsed render/caption time and estimated costs. Elapsed time includes any local render-lock wait; it is not a CPU-utilization measurement.
+[Measured render report](assets/videos/render-report.json) records current per-file QC and measured render/caption time, with earlier pipeline timings/costs nested separately as historical source evidence. Elapsed time includes any local render-lock wait; it is not a CPU-utilization measurement.
 
-The MP4s are about 1.2–1.4 MB each. `demo.gif`, `frames.jpg`, the export thumbnail, manifest/VTT excerpts, API docs, n8n editor and all thirteen console posters were regenerated from this local session. Manifest and caption images show readable excerpts from actual exported files.
+The MP4s are compressed for repository use. `demo.gif`, `frames.jpg`, the export thumbnail, manifest/VTT excerpts, API docs, n8n editor and all thirteen console posters were regenerated from this local session; the affected preview posters were then revised using current render frames and focused evidence panels. Manifest and caption images show readable excerpts from actual exported files. The thumbnail is regenerated from the current re-render; the older recorded export remains the publication evidence.
 
 Reproduce with Node ≥22.19, FFmpeg and a local Chromium: install dependencies, start the stack, seed demo data, create a batch and wait for review as described in the main README. `VIDEO_RENDERER=hyperframes` is the default; `VIDEO_RENDERER=svg` selects the retained fallback. The engine is persisted per item so captioning follows the draft renderer even after a configuration change. The Docker image includes Chromium. No HyperFrames account is required.
 
 ## Walkthrough film
 
-A separate 2:43, 1920×1080 captioned walkthrough was composed with HyperFrames from Playwright screen footage and 2× screen captures. The long MP4 stays outside git; its poster is [client-demo.webp](images/client-demo.webp). The film ends with the three product videos linked above and the public repository URL.
+A separate 2:43, 1920×1080 captioned walkthrough was composed with HyperFrames from Playwright screen footage and 2× screen captures. The long MP4 stays outside git; its poster is [client-demo.webp](images/client-demo.webp). Complete evidence panels are enlarged without cropping through UI text. REAL/TEST metadata occupies a separate band. Isolated scenes render sequentially and concatenate before the continuous music mix. The film ends with the three product videos linked above and the public repository URL.
 
 The film labels the following boundary throughout:
 

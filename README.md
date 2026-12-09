@@ -197,11 +197,11 @@ One state machine owns each item, and every state change writes an audit row in 
 </p>
 
 Three local HyperFrames treatments (`spotlight`, `three-reasons`, `ugc-captions`) across three fictional demo brands.
-The sample films are 1080x1920 at 30 fps, with kinetic captions, product art, price and CTA.
+The sample films are 1080x1920 at 30 fps, with a large centred product hero, lower-third kinetic captions, persistent price and CTA.
 HyperFrames 0.10.23 and GSAP are pinned; scenes use local assets and bundled fonts, with no account or cloud renderer.
 Set `VIDEO_RENDERER=svg` for the retained resvg/FFmpeg renderer ([ADR 014](docs/adr/014-hyperframes-local-renderer.md)).
 
-Watch the complete examples: [Spotlight](docs/assets/videos/spotlight.mp4), [Three reasons](docs/assets/videos/three-reasons.mp4), [Creator captions](docs/assets/videos/ugc-captions.mp4). Each includes burned kinetic captions; matching WebVTT and compressed posters are in [docs/assets/videos](docs/assets/videos). These examples use fictional products, generated art/music and silent test TTS, with no paid-provider calls.
+Watch the complete examples: [Spotlight](docs/assets/videos/spotlight.mp4), [Three reasons](docs/assets/videos/three-reasons.mp4), [Creator captions](docs/assets/videos/ugc-captions.mp4). The current files were re-rendered from saved pipeline inputs through the same renderer functions; the [render report](docs/assets/videos/render-report.json) separates these measurements from the original queue audit. Each includes burned kinetic captions; matching WebVTT and compressed posters are in [docs/assets/videos](docs/assets/videos). These examples use fictional products, generated art/music and silent test TTS, with no paid-provider calls.
 
 A separate 2:43 system walkthrough shows real ingestion, queueing, rendering, QC, approval and file export, with TEST/ESTIMATE labels for offline providers, seeded analytics, sandbox publishing and capacity assumptions. The long MP4 is delivered separately, outside git; [showcase notes](docs/showcase.md#walkthrough-film) document the boundary and evidence.
 
@@ -212,11 +212,11 @@ Offline `fake` providers write deterministic scripts and supply silent TTS. No p
 Render and caption audits store measured wall time; vCPU-seconds and USD in the ledger are estimates, not provider invoices.
 Failed attempts appear in the stage report; the cost ledger currently records successful stage outcomes only.
 
-An approved video exported through the file adapter is a folder that any CMS or scheduler can pick up:
+An approved video exported through the file adapter is a folder that any CMS or scheduler can pick up: The thumbnail below follows the current render; manifest and VTT excerpts come from the recorded export.
 
 <table>
   <tr>
-    <td align="center" valign="top"><img alt="Exported thumbnail" src="docs/images/export-thumbnail.jpg" width="260"><br><sub><code>thumbnail.png</code></sub></td>
+    <td align="center" valign="top"><img alt="Regenerated thumbnail from the current render" src="docs/images/export-thumbnail.jpg" width="260"><br><sub><code>thumbnail.png</code> · regenerated sample</sub></td>
     <td align="center" valign="top"><img alt="Exported WebVTT captions" src="docs/images/export-captions.png" width="300"><br><sub><code>captions.vtt</code></sub></td>
   </tr>
   <tr>
